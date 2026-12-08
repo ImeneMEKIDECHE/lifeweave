@@ -1,0 +1,27 @@
+# Credentials — never commit
+.env
+*.env
+*.env.*
+Neo4j-*.txt
+credentials.json
+secrets.*
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# Streamlit cache
+.streamlit/
+
+# macOS
+.DS_Store
+
+# Temp / IDE
+*.log
+.idea/
+.vscode/
+lib/
