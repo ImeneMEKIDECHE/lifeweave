@@ -12,6 +12,7 @@ from intelligence import (find_blockers, find_opportunities, find_urgent_decisio
                           find_project_dependencies, find_high_impact_actions, get_full_context_for_llm)
 from llm import extract_entities, generate_roadmap, generate_daily_guidance, generate_impact_analysis
 from seed import seed_database
+import relate_memory
 
 # ── Page config ──────────────────────────────────────────────────────────────
 st.set_page_config(page_title="LifeWeave", page_icon="🕸️", layout="wide",
@@ -150,6 +151,11 @@ def sidebar():
         st.markdown("🟢 Neo4j Aura")
         st.markdown("🟢 Claude API")
         st.markdown("🟢 Knowledge Base")
+        if relate_memory.is_available():
+            count = relate_memory.guidance_count()
+            st.markdown(f"🟣 Relate Memory ({count} stored)")
+        else:
+            st.markdown("⚫ Relate Memory (off)")
 
         if not os.environ.get("LIFEWEAVE_PUBLIC"):
             st.divider()

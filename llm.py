@@ -1,6 +1,7 @@
 import anthropic
 import json
 from config import anthropic_key
+import relate_memory
 
 _client = None
 
@@ -57,10 +58,18 @@ Extract 3-6 entities and all meaningful relationships between them."""
 
 def generate_roadmap(context: dict) -> str:
     ctx = _format_context(context)
+
+    prior_section = ""
+    prior = relate_memory.get_recent_guidance("roadmap", n=2)
+    if prior:
+        entries = "\n\n".join(
+            f"[{p['date']}]\n{p['content'][:600]}" for p in prior
+        )
+        prior_section = f"\n\nPREVIOUS ROADMAPS (most recent first — note what has changed or progressed):\n{entries}\n"
+
     prompt = f"""You are a personal strategic advisor analyzing a knowledge graph. Write a clear personal roadmap.
 
-{ctx}
-
+{ctx}{prior_section}
 Write exactly this structure (use markdown headers and bullets):
 
 ## This Week
@@ -80,15 +89,25 @@ Write exactly this structure (use markdown headers and bullets):
 
 Be direct. Reference actual entity names. Second person ("You"). No fluff."""
 
-    return _call(prompt, max_tokens=1000)
+    result = _call(prompt, max_tokens=1000)
+    relate_memory.save_guidance("roadmap", result)
+    return result
 
 
 def generate_daily_guidance(context: dict) -> str:
     ctx = _format_context(context)
+
+    prior_section = ""
+    prior = relate_memory.get_recent_guidance("daily", n=2)
+    if prior:
+        entries = "\n\n".join(
+            f"[{p['date']}]\n{p['content'][:400]}" for p in prior
+        )
+        prior_section = f"\n\nPREVIOUS DAILY GUIDANCE (avoid repeating the same actions if they've been addressed):\n{entries}\n"
+
     prompt = f"""You are a personal coach giving end-of-day guidance based on a knowledge graph.
 
-{ctx}
-
+{ctx}{prior_section}
 Provide today's focus (use markdown):
 
 ## Today's #1 Priority
@@ -110,7 +129,9 @@ Provide today's focus (use markdown):
 
 Be specific. Reference real entities. Max 250 words total."""
 
-    return _call(prompt, max_tokens=600)
+    result = _call(prompt, max_tokens=600)
+    relate_memory.save_guidance("daily", result)
+    return result
 
 
 def generate_impact_analysis(new_fragment: str, context: dict) -> str:
@@ -139,7 +160,9 @@ Analyze (markdown format):
 
 Max 200 words. Reference real entity names."""
 
-    return _call(prompt, max_tokens=500)
+    result = _call(prompt, max_tokens=500)
+    relate_memory.save_guidance("impact", result)
+    return result
 
 
 def _format_context(ctx: dict) -> str:

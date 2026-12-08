@@ -25,3 +25,6 @@ venv/
 .idea/
 .vscode/
 lib/
+
+# Relate local DB
+*.rl
