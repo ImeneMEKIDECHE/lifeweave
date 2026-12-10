@@ -53,6 +53,7 @@ html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
     border-radius: 10px;
     padding: 1.25rem 1.5rem;
     line-height: 1.7;
+    color: #e2e8f0;
 }
 
 /* Entity chips */
@@ -207,10 +208,6 @@ def tab_roadmap():
             </div>""", unsafe_allow_html=True)
 
     with left:
-        if "roadmap_cache" not in st.session_state:
-            with st.spinner("Claude is generating your roadmap…"):
-                st.session_state["roadmap_cache"] = generate_roadmap(get_full_context_for_llm())
-
         st.markdown(st.session_state["roadmap_cache"])
 
         if st.button("🔄 Regenerate", key="regen_roadmap"):
@@ -241,14 +238,7 @@ def tab_guidance():
     st.markdown(f"## 🌅 Today's Guidance")
     st.caption(date.today().strftime("%A, %B %d, %Y"))
 
-    if "guidance_cache" not in st.session_state:
-        with st.spinner("Claude is preparing your daily brief…"):
-            st.session_state["guidance_cache"] = generate_daily_guidance(get_full_context_for_llm())
-
-    st.markdown(f"""
-    <div class="card-insight">
-    {st.session_state["guidance_cache"].replace(chr(10), "<br>")}
-    </div>""", unsafe_allow_html=True)
+    st.markdown(st.session_state["guidance_cache"])
 
     if st.button("🔄 Refresh Guidance", key="regen_guidance"):
         st.session_state.pop("guidance_cache", None)
@@ -545,10 +535,7 @@ def tab_add():
 
         st.divider()
         st.markdown('<p class="section-title">📊 Roadmap Impact</p>', unsafe_allow_html=True)
-        st.markdown(f"""
-        <div class="card-insight">
-        {impact.replace(chr(10), "<br>")}
-        </div>""", unsafe_allow_html=True)
+        st.markdown(impact)
 
         # Invalidate caches
         for k in ["roadmap_cache", "guidance_cache"]:
@@ -575,6 +562,17 @@ def main():
       <h1>🕸️ LifeWeave</h1>
       <p>Personal intelligence system — transforming fragmented knowledge into an evolving life guide</p>
     </div>""", unsafe_allow_html=True)
+
+    # Pre-generate caches before sidebar renders so guidance_count() reflects
+    # current state (sidebar renders before tab content in Streamlit's delta queue).
+    if "roadmap_cache" not in st.session_state:
+        ctx = get_full_context_for_llm()
+        with st.spinner("Claude is building your roadmap…"):
+            st.session_state["roadmap_cache"] = generate_roadmap(ctx)
+    if "guidance_cache" not in st.session_state:
+        ctx = get_full_context_for_llm()
+        with st.spinner("Claude is preparing today's guidance…"):
+            st.session_state["guidance_cache"] = generate_daily_guidance(ctx)
 
     sidebar()
 
