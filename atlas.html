@@ -1,0 +1,157 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LifeWeave · Nora’s atlas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f4eddd;background:#0b2124;font:15px/1.5 system-ui;overflow:hidden}
+button{color:inherit;background:none;border:0;cursor:pointer;font:inherit;padding:0}button:hover,summary:hover{color:#ffb58b}
+header,footer,.row{display:flex;align-items:center;gap:18px}header,footer{position:absolute;left:3.6%;right:3.6%;justify-content:space-between}
+header{top:0;height:76px;border-bottom:1px solid #d5efdc26}footer{bottom:22px;pointer-events:none}footer>*{pointer-events:auto}
+.brand{font:26px Georgia;letter-spacing:-1px;gap:10px}
+small,.tag{font:500 10px/1.6 system-ui;letter-spacing:2px;text-transform:uppercase;color:#b1cec2}
+#map{width:100%;height:100dvh;touch-action:none;cursor:grab;background:radial-gradient(ellipse at 57% 47%,#23444355,transparent 65%),radial-gradient(ellipse at 45% 45%,#112f31,#081b1f);display:block}
+#intro{position:absolute;left:3.6%;top:15%;pointer-events:none}
+h1,h2,h3{font:normal 54px/1.06 Georgia;margin:12px 0;letter-spacing:-2px}i{color:#efb894}
+#intro p{font:17px/1.5 Georgia;color:#b7c9c4;margin-top:16px}
+.node{cursor:pointer;transition:opacity .35s}.node text{fill:#dfebe2;paint-order:stroke;stroke:#10292b;stroke-width:5px;stroke-linejoin:round;font:14px system-ui}
+.node.major text{font:21px Georgia;fill:#fff0d9}.node:hover text,.node:focus text{fill:#ffc39b}
+.bloom{transition:transform .5s}.node:hover .bloom,.node:focus .bloom{transform:scale(1.17)}
+.spin{animation:drift 20s infinite alternate ease-in-out}
+@keyframes drift{to{transform:rotate(22deg)}}
+@keyframes grow{from{transform:scale(.05);opacity:0}}
+@keyframes trace{from{stroke-dashoffset:1}}
+@keyframes pulse{50%{opacity:.35}}
+.legend{display:grid;grid-template-columns:auto auto;gap:7px 22px;color:#b4c9c4;font-size:12px}
+.legend span:before{content:'';display:inline-block;width:7px;height:7px;margin-right:9px;border-radius:50%;background:var(--c)}
+#invite{position:absolute;bottom:25px;left:50%;transform:translateX(-50%);background:#efe5cc;color:#1b3434;box-shadow:0 10px 40px #0004;border-radius:6px;padding:13px 20px;gap:16px;text-align:left;white-space:nowrap;font:19px Georgia}
+#invite small{color:#805336;display:block;font-size:9px;margin-bottom:3px}#invite:hover{background:#fff4da}
+.tools{border:1px solid #d5efdc40;border-radius:30px;padding:3px 8px;display:flex;background:#10292b}
+.tools button{width:36px;height:32px;font:20px Georgia}
+aside{position:absolute;right:0;top:0;height:100dvh;width:min(410px,100%);background:#10292c;border-left:1px solid #ffffff24;box-shadow:-14px 0 70px #0002;padding:34px;overflow:auto;transition:transform .4s}
+aside:empty{transform:translateX(110%)}h2{font-size:36px;letter-spacing:-1px;margin:26px 0 16px}
+aside p{color:#c6d6d1;line-height:1.65}blockquote{font:20px/1.58 Georgia;margin:24px 0;color:#f1e4cb}
+.link,details{display:block;width:100%;text-align:left;border-top:1px solid #ffffff24;padding:13px 0}
+.link:after{content:'↗';float:right;color:#eabb98}.link small{display:block;font-size:9px}
+.cta{display:block;padding:14px 20px;background:#edba95;color:#152629;border-radius:4px;width:100%;margin:18px 0;font-weight:600}.cta:hover{background:#ffe0bf;color:#183130}
+summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}aside .tag{margin:26px 0 10px;color:#edba95}
+@media(max-width:900px){.legend{display:none}footer{justify-content:end}#intro{top:90px}h1{font-size:36px}#intro p{font-size:14px}}
+@media(max-width:650px){header{height:60px}.brand{font-size:21px}header .tag,.brand svg{display:none}#intro{top:75px}#intro p{margin:0}#intro br{display:none}#invite{bottom:15px;font-size:16px}footer{bottom:98px}header button{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<svg id="map" xmlns="http://www.w3.org/2000/svg"><defs>
+<filter id="grain"><feTurbulence baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/></filter>
+<radialGradient id="halo"><stop stop-color="#fbb985" stop-opacity=".24"/><stop offset="1" stop-color="#fac090" stop-opacity="0"/></radialGradient>
+</defs><rect width="100%" height="100%" filter="url(#grain)" opacity=".055" pointer-events="none"/>
+<g id="world"><g id="sky"></g><g id="lines"></g><g id="flowers"></g></g></svg>
+<header><div class="brand row"><svg width="35" height="37" id="mark" viewBox="-20 -20 40 40"></svg>LifeWeave</div><div class="row"><span class="tag">Nora · Fictional archive</span><button onclick="evidence()">Graph evidence ↗</button></div></header>
+<div id="intro"><small>Personal atlas &nbsp; / &nbsp; 2022 – 2026</small><h1>Nora’s <i>atlas</i></h1><p>Follow a thread to its origin.<br> Select a bloom to explore an ambition.</p></div>
+<footer><div class="legend"><span style="--c:#f4ae81">Ambition</span><span style="--c:#88c9ac">Resource</span><span style="--c:#d2af66">Obstacle</span><span style="--c:#a6bfe4">Belief or choice</span></div>
+<div class="tools"><button aria-label="Zoom out" onclick="zoom(.82)">−</button><button aria-label="Fit atlas" onclick="fit()">⌖</button><button aria-label="Zoom in" onclick="zoom(1.22)">+</button></div></footer>
+<button class="row" id="invite"></button><aside id="panel"></aside>
+<script>
+const $=id=>document.getElementById(id), panel=$('panel'),map=$('map'),invite=$('invite')
+const positions={
+P001:[515,339,'Elderly Services|Navigator'],I001:[820,172,'Multilingual Voice|Navigation'],P002:[930,471,'Volunteer|Coordination Hub'],
+C001:[723,375,'App building skills'],C002:[293,324,'No formal partner'],C003:[685,546,'Four hours a week'],C004:[1035,191,'Voice interface barrier'],
+A001:[1143,330,'Voice needs|expert developers'],R001:[1142,568,'Process optimisation'],R002:[537,124,'Data modelling'],R003:[255,495,'Marie Blanchard|CASAM'],D001:[465,560,'Independent work'],D002:[141,557,'Declining permanent roles'],T001:[1150,144,'Voice AI platforms'],T002:[937,333,'Rapid app tools']}
+let data,scale,x,y,base,focusId,drag,trail=[],mobile
+const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
+const ellipse=(n,rx,ry,c)=>repeat(n,i=>'<ellipse rx="'+rx+'" ry="'+ry+'" transform="rotate('+180*i/n+')" stroke="'+c+'" fill="none"/>')
+$('mark').innerHTML=ellipse(6,7,18,'#efbc92')
+let seed=79
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+$('sky').innerHTML=repeat(1300,i=>'<circle cx="'+(rand()*1800-300)+'" cy="'+(rand()*1100-180)+'" r="'+(.25+rand()*.95)+'" fill="#ede1bf" opacity="'+rand()*.48+'"/>')
+function transform(){$('world').setAttribute('transform','translate('+x+' '+y+') scale('+scale+')')}
+function fit(){
+ mobile=innerWidth<650
+ $('intro').style.visibility=panel.innerHTML?"hidden":"visible";let w=innerWidth-(panel.innerHTML&&!mobile?410:0)
+ base=Math.min(w/1260,(innerHeight-190)/555)
+ scale=mobile?.73:base
+ x=w/2-630*scale;y=innerHeight/2-363*scale+(mobile?35:0)
+ transform()
+}
+function zoom(f,a=innerWidth/2,b=innerHeight/2){
+ let s=Math.max(.27,Math.min(3,scale*f));x=a+(x-a)*s/scale;y=b+(y-b)*s/scale;scale=s;transform()
+}
+map.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.001),e.clientX,e.clientY)}
+map.onpointerdown=e=>{drag=[e.clientX-x,e.clientY-y,e.clientX,e.clientY];map.style.cursor='grabbing'}
+window.onpointermove=e=>{if(drag){x=e.clientX-drag[0];y=e.clientY-drag[1];transform()}}
+let moved=false
+window.onpointerup=e=>{if(drag)moved=Math.hypot(e.clientX-drag[2],e.clientY-drag[3])>5;drag=null;map.style.cursor='grab'}
+window.onresize=fit
+function symbol(k,major){
+ let live=k.status==='feasible',c=major?live?'#ffe9a8':'#ffb28b':k.type==='Resource'?'#9bdabc':k.type==='Constraint'?k.status==='resolved'?'#86bda6':'#dfba72':'#aac7ea'
+ let r=major?live?72:56:24
+ let petals=major?repeat(3,j=>'<g transform="rotate('+j*11+') scale('+(1-j*.21)+')">'+repeat(13,i=>'<g transform="rotate('+360*i/13+')">'+repeat(6,t=>'<path d="M0 0 Q-'+(24-t*4)+' -35 0 -'+(r-t*2)+' Q'+(18-t*3)+' -25 0 0" fill="'+c+'" fill-opacity=".034" stroke-width=".66" stroke-opacity="'+(t?.38:.94)+'"/>')+'</g>')+'</g>'):
+ k.type==='Constraint'?'<path d="M0 -15L12 0 0 15 -12 0Z" fill="#162e30"/>'+ellipse(2,6,12,c):
+ k.type==='Resource'?repeat(8,i=>'<path transform="rotate('+45*i+')" d="M0 0 Q-10 -12 0 -23 Q10 -12 0 0 M0 0V-21" fill="'+c+'" fill-opacity=".09"/>'):ellipse(4,6,18,c)
+ return '<g class="bloom" stroke="'+c+'" fill="none" stroke-width=".85"><circle r="'+r*1.95+'" fill="url(#halo)" stroke="none"/><circle r="'+(r+9)+'" stroke-dasharray="1 5" opacity=".58"/><g class="spin">'+petals+'</g><circle r="'+(major?10:4)+'" fill="#193335"/><circle r="'+(major?6:2)+'" fill="'+c+'"/>'+(major?repeat(22,i=>'<circle transform="rotate('+i*360/22+')" cy="14" r="1" fill="'+c+'"/>'):'')+'</g>'
+}
+const change=id=>data.changes.find(r=>r.affected_id===id)
+const edges=id=>data.edges.filter(e=>[e.from_id,e.to_id].includes(id))
+const isGoal=k=>['Project','Idea'].includes(k.type)
+const goals=()=>data.changes.filter(r=>r.impact_type==='FEASIBILITY_CHANGE')
+function draw(animate=false){
+ let near=new Set([focusId]),paths=focusId?change(focusId)?.path_steps||[]:data.changes.flatMap(r=>r.path_steps)
+ $('lines').innerHTML=data.edges.map(e=>{
+ let a=e.from_id,b=e.to_id,[u,v]=positions[a],[w,z]=positions[b],hot=paths.some(p=>p.from_id===a&&p.to_id===b),on=hot||[a,b].includes(focusId)
+ if(on){near.add(a);near.add(b)}
+ let bend=(a.charCodeAt(3)%2?1:-1)*.19
+ let d='M'+u+' '+v+' Q'+((u+w)/2+(z-v)*bend)+' '+((v+z)/2-(w-u)*bend)+' '+w+' '+z
+ return '<g opacity="'+(on?1:focusId?.13:.64)+'"><path d="'+d+'" fill="none" stroke="'+(on?'#ffc18d':e.rel_type==='BLOCKS'?'#d1a96b':'#86bfae')+'" stroke-width="'+(on?1.8:1.1)+'" stroke-dasharray="'+(!on&&e.rel_type==='BLOCKS'?'4 5':'none')+'"/>'+(hot&&animate?'<path d="'+d+'" fill="none" stroke="#fff4c9" stroke-width="3" pathLength="1" stroke-dasharray="1" style="animation:trace 1s '+(e.rel_type==='BLOCKS'?1:0)+'s both"/>':'')+'</g>'
+ }).join('')
+ $('flowers').innerHTML=Object.values(data.nodes).map(k=>{
+ let [u,v,label]=positions[k.id],major=isGoal(k),r=major?k.status==='feasible'?98:82:48
+ return '<g class="node '+(major?'major':'')+'" role="button" aria-label="'+k.name+'" tabindex="0" data-id="'+k.id+'" transform="translate('+u+' '+v+')" opacity="'+(!focusId||near.has(k.id)?1:.25)+'"><g style="'+(animate&&(change(k.id)||k.source_id===data.note.id)?'animation:grow .85s '+(major?1.45:change(k.id)?.72:0)+'s both':'')+'"><circle r="'+(r-12)+'" fill="transparent"/>'+symbol(k,major)+label.split('|').map((t,i)=>'<text text-anchor="middle" y="'+(r+i*(major?22:17))+'">'+t+'</text>').join('')+'</g></g>'
+ }).join('')
+ document.querySelectorAll('.node').forEach(g=>{
+ g.onclick=e=>{if(!moved)inspect(g.dataset.id)}
+ g.onkeydown=e=>{if(e.key==='Enter')inspect(g.dataset.id)}
+ })
+ invite.innerHTML='<svg width="29" height="32" viewBox="0 0 30 32" stroke="currentColor" fill="none"><path d="M4 3H25V29H4Z M9 3V29 M13 10H21 M13 15H21"/><circle cx="25" cy="5" r="4" fill="#c56c42" stroke="#efe5cc"/></svg><div><small>'+ (data.changes.length?'Discovery woven · View changes':'New journal entry · 11 Dec 2026')+'</small>'+(data.changes.length?'What became possible?':'Open Nora’s latest note')+'</div> →'
+ invite.onclick=()=>data.changes.length?results():note()
+}
+function closePanel(){panel.innerHTML='';focusId=null;trail=[];draw();fit()}
+function show(title,body,id=null,back=null){
+ focusId=id;panel.innerHTML='<div class="row" style="justify-content:space-between">'+(back?'<button id="back">← Back</button>':'<small>LifeWeave / Nora</small>')+'<button aria-label="Close" onclick="closePanel()" style="font-size:26px">×</button></div><h2>'+title+'</h2>'+body
+ if(back)$('back').onclick=back
+ panel.scrollTop=0;draw();fit()
+}
+document.onkeydown=e=>{if(e.key==='Escape')closePanel()}
+function tag(t){return '<div class="tag">'+t+'</div>'}
+function link(id,t=''){return '<button class="link" onclick="inspect(\''+id+'\')">'+(t?'<small>'+t+'</small>':'')+data.nodes[id].name+'</button>'}
+function note(){
+ show('A journal entry',tag(data.note.date)+'<blockquote>“'+data.note.content+'”</blockquote><button class="cta" onclick="loadGraph(\'weave\',this)">Weave into the atlas →</button><p>This fictional note comes with pre-mapped concepts. Relate traces their impact locally.</p>')
+}
+function results(){
+ show('What changed?',goals().map(r=>link(r.affected_id,r.after_status==='feasible'?'No recorded blockers remain':'Reopened · still constrained')).join('')+
+ tag('Explore a possible future')+shared()+tag('Assumptions to revisit')+data.changes.filter(r=>r.impact_type==='CONTRADICTION').map(r=>link(r.affected_id,'Challenged')).join('')+'<button class="cta" onclick="loadGraph(\'reset\',this)">Replay from before the note</button>')
+}
+function blocked(id){return data.edges.filter(e=>e.rel_type==='BLOCKS'&&e.to_id===id&&data.nodes[e.from_id].status==='active').map(e=>e.from_id)}
+function shared(){
+ return Object.values(data.nodes).filter(k=>goals().filter(r=>blocked(r.affected_id).includes(k.id)).length>1).map(k=>'<button class="link" onclick="future(\''+k.id+'\')">What if Nora could lift this limit?<br><i>'+k.name+' →</i></button>').join('')
+}
+function future(id){
+ show('Beyond the limit', '<p>Suppose “'+data.nodes[id].name+'” no longer applied. Holding everything else fixed, here’s what would remain.</p>'+goals().filter(r=>blocked(r.affected_id).includes(id)).map(r=>{
+ let rest=blocked(r.affected_id).filter(a=>a!==id)
+ return link(r.affected_id)+ '<p>'+(rest.length?'Still blocked by '+rest.map(a=>data.nodes[a].name).join(', '):'No recorded blockers would remain.')+'</p>'
+ }).join('')+tag('Preview only · graph unchanged'),id,results)
+}
+function inspect(id,returning=false){
+ if(!returning)trail.push(focusId)
+ let k=data.nodes[id],r=change(id),s=k.source,bs=blocked(id)
+ let trace=r?tag(r.before_status+' → '+r.after_status)+link(r.trigger_id,'New evidence')+r.path_steps.map(p=>'<p>'+data.edges.find(e=>e.from_id===p.from_id&&e.to_id===p.to_id).description+'</p>'+(p.to_id!==id?link(p.to_id,'On this path'):'')).join(''):''
+ show(k.name,tag(k.type+' · '+k.status)+(trace||'')+(isGoal(k)?tag('Remaining obstacles')+(bs.map(b=>link(b)).join('')||'<p>No blockers remain in the recorded graph. Real-world feasibility still needs testing.</p>'):'')+'<p>'+k.content+'</p><details><summary>Read the source · '+s.date+'</summary>'+tag(s.title)+'<blockquote>“'+s.content+'”</blockquote></details>'+tag('Connected threads')+edges(id).map(e=>link(e.from_id===id?e.to_id:e.from_id,(e.from_id===id?'→ ':'← ')+e.rel_type.replace('_',' ')+(e.rel_type==='BLOCKS'&&data.nodes[e.from_id].status==='resolved'?' · resolved':''))).join('')+(data.changes.length?'<button class="cta" onclick="results()">Explore all changes</button>':''),id,()=>{let prev=trail.pop();prev?inspect(prev,true):data.changes.length?results():closePanel()})
+}
+function evidence(){
+ show('Graph evidence','<p>Relate · atlas.rl · local persistence</p><p>Curated Nora sources connect to knowledge atoms through MENTIONS. impact_engine.py follows typed paths up to three hops. AtlasEvent preserves the original analysis. Future previews exclude one blocker from active BLOCKS edges.</p>'+['changes','edges','nodes'].map(key=>'<details><summary>'+key.toUpperCase()+' · '+Object.keys(data[key]).length+'</summary><pre>'+JSON.stringify(data[key],null,2).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</pre></details>').join(''))
+}
+async function loadGraph(action='graph',btn){
+ if(btn)btn.disabled=true
+ try{
+ let response=await fetch('/'+action,action==='graph'?{}:{method:'POST',headers:{'X-Atlas':'1'}})
+ if(!response.ok)throw Error()
+ data=await response.json();closePanel()
+ if(action==='weave'){draw(true);setTimeout(()=>{if(!panel.innerHTML&&data.changes.length)results()},2900)}
+ }catch{if(btn)btn.disabled=false;invite.innerText='Could not load atlas · Retry';invite.onclick=()=>loadGraph()}
+}
+loadGraph()
+</script></html>
