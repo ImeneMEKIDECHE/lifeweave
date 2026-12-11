@@ -1,29 +1,48 @@
-# 🕸️ LifeWeave
+# LifeWeave
 
-**Personal intelligence system that transforms fragmented knowledge into an evolving life roadmap.**
+**What becomes possible when everything you know comes together?**
 
-> *"Your goals, projects, decisions, constraints, and ideas — connected, reasoned over, and surfaced as daily guidance."*
+LifeWeave turns accumulated knowledge into human possibilities. It connects fragmented
+experiences, ambitions, capabilities, resources, decisions and discoveries to reveal
+opportunities that were previously invisible — using a Relate graph database and
+deterministic multi-hop traversal.
 
 ---
 
-## 🏆 Hackathon Entry — LifeWeave Research Mode
+## Hackathon Entry
 
 **Submission:** Relate by Neo4j Hackathon, December 2026
 
+### Primary demo — The possibilities we leave behind
+
+LifeWeave connects fragmented personal knowledge — journal notes, emails, conversations,
+professional logs — and finds what a new discovery changes across all of it.
+
+**The signature demonstration (Nora scenario):** a voice-first idea for isolated elderly
+people, abandoned in 2022 as technically impossible, becomes fully actionable after a
+December 2026 discovery about accessible voice AI — via a 2-hop graph path with full
+evidence provenance. Two larger projects become partially possible. One 2022 assumption is
+contradicted. All connections found by Relate traversal, not LLM inference.
+
 ### What it does
 
-LifeWeave Research Mode is a graph-powered discovery impact engine built on **Relate** (embedded Cypher graph DB). When a new research paper or document is ingested, the engine traverses the knowledge graph to find which existing projects, constraints, and ideas are affected — using bounded multi-hop Cypher paths, not LLM hallucination.
+When a new discovery note is ingested, the engine traverses the knowledge graph to find
+which existing projects, constraints and dormant ideas are affected — using bounded
+multi-hop Cypher paths through a Relate embedded graph database.
 
-**The signature demonstration:** a quantum medical imaging project abandoned in 2024 as *infeasible* is detected as *partially feasible* after a 2026 paper on room-temperature quantum coherence is ingested — via a 2-hop graph path with full evidence provenance. One constraint (FDA certification) remains unresolved, so the system correctly reports *partially-feasible*, not *feasible*.
+**Primary entry point:** `app_lifeweave.py` (port 8503) — human scenario, editorial UI.
+**Secondary:** `app_research.py` (port 8502) — scientific quantum imaging scenario,
+technical graph view, same engine.
 
 ### Use case
 
-A researcher receives a new discovery document. The question: **what does this change?**
-Which previously blocked projects become potentially feasible? Which prior assumptions are
-now contradicted? Which dormant resources become relevant?
+Someone accumulates knowledge across years — notes, skills, contacts, decisions, blockers.
+A new discovery arrives. The question: **what does this change?**
+Which previously blocked ideas become possible? Which assumptions are contradicted?
+What is the highest-leverage next action?
 
-LifeWeave Research Mode answers that question by traversing the knowledge graph — not by
-asking an LLM to guess.
+LifeWeave answers that question by traversing the knowledge graph — not by asking an LLM
+to guess.
 
 ### How it uses Relate
 
@@ -59,40 +78,52 @@ RETURN nodes(p) AS ns, relationships(p) AS rs,
 
 **Where the data lives:**
 
-The file `lifeweave_research.rl` in the repository root is the persistent Relate store.
-It is committed in the pre-discovery state (14 synthetic knowledge atoms, 5 sources).
-The app reads from and writes to this file at runtime.
-Personal data lives in a separate `lifeweave_memory.rl` (excluded from the repository by `.gitignore`).
+| File | Contents |
+|------|----------|
+| `lifeweave_nora.rl` | **Primary demo store** — Nora personal scenario, pre-discovery state (13 KAtoms, 5 sources) |
+| `lifeweave_research.rl` | **Secondary demo store** — quantum imaging scenario, pre-discovery state (14 KAtoms, 5 sources) |
 
-### Research Mode — Setup and run
+Both are committed in pre-discovery state. The apps read from and write to these files at runtime.
 
-> **No Anthropic API key required** to run the demo and inspect the graph.
-> An API key enables the optional LLM narrative summary and custom text ingestion only.
+### Setup and run
+
+> **No Anthropic API key required** for the core demo.
+> An API key enables optional LLM narrative synthesis and free-text ingestion only.
 
 ```bash
 git clone https://github.com/ImeneMEKIDECHE/lifeweave.git
 cd lifeweave
 pip install -r requirements.txt    # includes relate-db==1.6.0
 
-# Run Research Mode (no API key needed for core demo)
+# PRIMARY: Human scenario — Nora (editorial UI, recommended entry point)
+streamlit run app_lifeweave.py --server.port 8503
+
+# SECONDARY: Scientific scenario — quantum imaging (technical graph view)
 streamlit run app_research.py --server.port 8502
 
 # Optional: enable LLM narrative synthesis
 export ANTHROPIC_API_KEY="sk-ant-..."
-streamlit run app_research.py --server.port 8502
+streamlit run app_lifeweave.py --server.port 8503
 
-# Public demo mode (disables mutations and LLM-based custom ingestion)
-RESEARCH_MODE_PUBLIC=1 streamlit run app_research.py --server.port 8502
+# Public demo mode
+LIFEWEAVE_PUBLIC=1 streamlit run app_lifeweave.py --server.port 8503
 
 # Run all 23 tests (no API key needed)
 python3 -m pytest tests/test_impact.py -v
 ```
 
-**Demo sequence (no API key):**
-1. App loads — persistent store already seeded (14 atoms, MedQuantum = infeasible)
-2. ⚡ Ingest Discovery → Load Demo Discovery → Extract & Analyse Impact
-3. 📊 Impact Analysis → see FEASIBILITY_CHANGE, CONSTRAINT_RESOLVED, CONTRADICTION cards
-4. 🧪 Validation → Run Tests → 23 pass
+**Primary demo sequence (Nora — no API key):**
+1. App loads at `http://localhost:8503` — Discover tab, 13 atoms, pre-discovery state
+2. Click "See what changed" — graph traversal finds 6 impacts
+3. Read: Multilingual Voice Navigation (fully actionable), two projects (partially possible)
+4. Explore tab — step-by-step evidence paths, remaining constraints
+5. Under the Hood — run 23 tests
+
+**Secondary demo sequence (scientific — no API key):**
+1. `http://localhost:8502` — Knowledge Graph tab, 14 atoms, MedQuantum = infeasible
+2. Ingest Discovery — Load Demo Discovery — Extract & Analyse Impact
+3. Impact Analysis — FEASIBILITY_CHANGE, CONSTRAINT_RESOLVED, CONTRADICTION cards
+4. Validation — Run Tests — 23 pass
 
 > **All data in the Research Mode demo is entirely synthetic.** All organisations,
 > people, numerical findings, and projects are fictional.
