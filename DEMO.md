@@ -72,34 +72,40 @@ Result: 3 new atoms, 6 relationships, impacts detected.
 
 **Action:** Click 📊 **Impact Analysis** tab.
 
-**Screen:** Three impact cards:
+**Screen:** Six impact cards (highlight the three below for narration):
 
 ```
-⚡ FEASIBILITY_CHANGE  ·  MedQuantum Project (P001)
+⚡ FEASIBILITY_CHANGE  ·  MedQuantum — Quantum-Enhanced Medical Imaging (P001)
    infeasible → partially-feasible  ·  confidence 65%
-   Path: NV Centers (F005) —[ENABLES]→ Cryogenic Cooling (C001) —[BLOCKS]→ MedQuantum
-   Remaining (at analysis time): Quantum Error Rate, FDA Class III Certification
+   Path: NV Centers (F005) —[ENABLES]→ Cryogenic Infrastructure (C001) —[BLOCKS]→ MedQuantum
+   Remaining (at analysis time): FDA Class III Certification, Quantum Error Rate
 
-✅ CONSTRAINT_RESOLVED  ·  Coherence Error Rate (C002)
-   active → resolved
-   Path: Error Rate 8.3×10⁻⁸ (F006) —[ENABLES]→ Coherence Error Rate
+⚡ FEASIBILITY_CHANGE  ·  Portable Quantum Sensor Array (P002)
+   dormant → feasible  ·  confidence 82%
+   Path: NV Centers (F005) —[ENABLES]→ Cryogenic Infrastructure (C001) —[BLOCKS]→ P002
+   (C001 was P002's only constraint — now fully feasible by graph model)
 
-⚠️ CONTRADICTION  ·  Cryogenic Requirement Absolute (F001)
-   Path: NV Centers (F005) —[CONTRADICTS]→ Cryogenic Requirement Absolute
+✅ CONSTRAINT_RESOLVED  ·  Cryogenic Infrastructure Hospital Incompatibility (C001)
+✅ CONSTRAINT_RESOLVED  ·  Quantum Error Rate Exceeds Clinical Threshold (C002)
+
+⚠️ CONTRADICTION  ·  Quantum Decoherence Requires Cryogenic Temps (F001)
+💡 OPPORTUNITY     ·  Quantum Sensing via Diamond NV Centers (I001)
 ```
 
-> **Note on C002 (Quantum Error Rate):** The FEASIBILITY_CHANGE card for P001 lists C002
-> as remaining because analysis runs on all three new atoms before status updates are
-> applied. C002 is simultaneously resolved by F006 (shown as CONSTRAINT_RESOLVED above).
-> After all impacts are applied, only **FDA Class III certification (C003) remains
-> unresolved** for P001.
+> **Note on batch ordering:** The FEASIBILITY_CHANGE card for P001 shows C002 (Quantum
+> Error Rate) as remaining at analysis time — because all three new atoms are analysed
+> before any status updates are applied. C002 is simultaneously resolved by F006 (shown
+> as CONSTRAINT_RESOLVED). After `apply_status_updates` runs, C002 becomes "resolved" in
+> the graph. Only **FDA Class III certification (C003) remains unresolved** for P001.
+> C002 will not appear as remaining on a second analysis.
 
 **Narration:**
-> "Three impacts, each with a full typed evidence path from the Relate graph.
-> F005 addresses the cryogenic constraint. F006 separately resolves the error rate
-> constraint. After both are applied, MedQuantum moves from infeasible toward feasibility
-> — but only partially. FDA Class III certification takes 3–5 years regardless of
-> hardware readiness. The system does not claim global feasibility."
+> "Six impacts detected, each with a typed evidence path.
+> The MedQuantum project moves from infeasible to partially feasible — FDA certification
+> remains unresolved regardless of hardware. The portable sensor concept becomes fully
+> feasible: its only constraint was the cryogenic one. F001, the 2022 assumption that
+> quantum systems require 15mK, is flagged as contradicted. The system does not claim
+> global feasibility — it shows what the graph model says changed."
 
 ---
 
