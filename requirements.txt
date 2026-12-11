@@ -2,5 +2,7 @@ streamlit>=1.40.0
 neo4j>=5.0.0
 anthropic>=0.100.0
 pyvis>=0.3.2
-relate>=0.1.0
+# Relate graph engine — pip package name is relate-db (not relate)
+# Version 1.6.0 tested and confirmed. Import as: import relate
+relate-db==1.6.0
 pytest>=8.0.0

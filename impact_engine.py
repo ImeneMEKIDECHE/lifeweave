@@ -6,11 +6,21 @@ that is affected using bounded graph traversal through Relate.
 
 Impact classification is DETERMINISTIC (pure graph logic).
 Evidence text synthesis uses Claude only after paths are found.
-No LLM is used to discover or fabricate paths.
+No LLM is used to discover or fabricate graph paths.
+
+IMPORTANT — scope of "deterministic":
+  Graph traversal and impact classification are fully deterministic given
+  the graph state.  LLM-based atom extraction (see llm_research.py) is NOT
+  deterministic and may contain extraction errors.  Impact paths are only
+  as correct as the relationships in the graph.
 
 Impact types (in priority order):
-  FEASIBILITY_CHANGE  — blocked/infeasible node becomes feasible
-  CONSTRAINT_RESOLVED — an active constraint is directly addressed
+  FEASIBILITY_CHANGE  — a blocking constraint is addressed by new knowledge.
+                        "partially-feasible" when other constraints remain.
+                        "feasible" only when NO modeled constraint remains
+                        (does not imply global feasibility — the graph model
+                        may be incomplete).
+  CONSTRAINT_RESOLVED — an active constraint is directly addressed (1–2 hops)
   CONTRADICTION       — new fact is inconsistent with an existing fact
   OPPORTUNITY         — dormant node connected to now-enabled resources
 """
@@ -181,9 +191,30 @@ def _classify(new_atom: dict, path: dict) -> Optional[ImpactResult]:
         idx_enables = next((i for i, r in enumerate(rel_sequence) if r == "ENABLES"), -1)
         idx_blocks  = next((i for i, r in enumerate(rel_sequence) if r == "BLOCKS"),  -1)
         if idx_enables < idx_blocks:
-            remaining = _find_remaining_constraints(end_id, resolved_by_new=new_atom["id"])
-            confidence = 0.90 if not remaining else 0.65
-            after = "feasible" if not remaining else "partially-feasible"
+            # The constraint being addressed is the node that directly BLOCKS the
+            # end node — the from_id of the last step in the path.
+            addressed_constraint_id = steps[-1]["from_id"] if steps else new_atom["id"]
+            remaining = _find_remaining_constraints(
+                end_id, addressed_constraint_id=addressed_constraint_id
+            )
+            n_rem = len(remaining)
+            if not remaining:
+                confidence = 0.82
+                after = "feasible"
+                desc = (
+                    f"**{new_atom['name']}** resolves the last modeled blocking "
+                    f"constraint on **{end_name}**. No further constraints detected "
+                    f"in this graph — verify graph completeness before concluding "
+                    f"global feasibility."
+                )
+            else:
+                confidence = 0.65
+                after = "partially-feasible"
+                desc = (
+                    f"**{new_atom['name']}** addresses one blocking constraint on "
+                    f"**{end_name}** but {n_rem} constraint(s) remain unresolved "
+                    f"in the graph. Project is not yet globally feasible."
+                )
             src = rg.get_source_for_katom(end_id)
             return ImpactResult(
                 impact_type="FEASIBILITY_CHANGE",
@@ -194,10 +225,7 @@ def _classify(new_atom: dict, path: dict) -> Optional[ImpactResult]:
                 trigger_name=new_atom["name"],
                 path_steps=steps,
                 confidence=confidence,
-                description=(
-                    f"**{new_atom['name']}** enables resolution of a blocking "
-                    f"constraint on **{end_name}** — project feasibility changed."
-                ),
+                description=desc,
                 before_status=end_status,
                 after_status=after,
                 remaining_constraints=remaining,
@@ -234,19 +262,24 @@ def _classify(new_atom: dict, path: dict) -> Optional[ImpactResult]:
     return None
 
 
-def _find_remaining_constraints(katom_id: str, resolved_by_new: str) -> list[str]:
+def _find_remaining_constraints(
+    katom_id: str, addressed_constraint_id: str
+) -> list[str]:
     """
     Return names of constraints still blocking katom_id,
-    excluding any constraint that the newly added batch directly enables.
-    Uses single-hop BLOCKS query for determinism.
+    excluding the one constraint being directly addressed by the current path.
+
+    addressed_constraint_id is the ID of the constraint node that BLOCKS
+    katom_id and is being enabled by the new atom (steps[-1]["from_id"]).
+
+    Uses single-hop [:BLOCKS] query for determinism.
+    Note: only constraints currently modeled in the graph are considered.
+    The result does NOT imply global feasibility.
     """
     blockers = rg.find_blockers_of(katom_id)
     remaining = []
     for b in blockers:
-        if b["status"] == "active" and b["id"] != resolved_by_new:
-            # Check if any new atom enables this blocker
-            # We'll check via outgoing ENABLES paths from the blocker
-            # For now: simple status check
+        if b["status"] == "active" and b["id"] != addressed_constraint_id:
             remaining.append(b["name"])
     return remaining
 

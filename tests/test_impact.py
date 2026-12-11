@@ -294,7 +294,12 @@ class TestRemainingConstraints(unittest.TestCase):
         )
 
     def test_remaining_constraints_include_c002_and_c003(self):
-        """After F005 resolves C001 only, C002 and C003 should still appear as remaining."""
+        """
+        After F005 addresses C001 only:
+        - P001 (blocked by C001, C002, C003) → partially-feasible; C002 and C003 remain
+        - P002 (blocked only by C001)         → feasible; no remaining constraints
+        C001 must NOT appear in P001's remaining list (it is being addressed by F005's path).
+        """
         import relate_graph as rg_mod
         import impact_engine as ie
 
@@ -302,12 +307,39 @@ class TestRemainingConstraints(unittest.TestCase):
         rg_mod._conn = self.conn
         try:
             results = ie.analyze_impact(["F005"])
-            fc_results = [r for r in results if r.impact_type == "FEASIBILITY_CHANGE"]
-            self.assertGreater(len(fc_results), 0, "Expected FEASIBILITY_CHANGE")
-            fc = fc_results[0]
-            # At least one remaining constraint should be reported
-            self.assertGreater(len(fc.remaining_constraints), 0,
-                               "C002 and C003 should still block P001")
+            # Look specifically at P001 — it has three blockers
+            p001_fc = next(
+                (r for r in results
+                 if r.impact_type == "FEASIBILITY_CHANGE" and r.affected_id == "P001"),
+                None,
+            )
+            self.assertIsNotNone(p001_fc, "P001 should have a FEASIBILITY_CHANGE result")
+            self.assertEqual(p001_fc.after_status, "partially-feasible",
+                             "P001 should be partially-feasible (C002, C003 remain)")
+            self.assertGreater(len(p001_fc.remaining_constraints), 0,
+                               "C002 and C003 should still appear as remaining for P001")
+
+            # Regression: C001 must NOT be listed as remaining — it is addressed by this path
+            c001_in_remaining = any(
+                "Cryogenic" in rc for rc in p001_fc.remaining_constraints
+            )
+            self.assertFalse(
+                c001_in_remaining,
+                f"C001 (addressed by F005) must not appear in remaining_constraints; "
+                f"got {p001_fc.remaining_constraints}",
+            )
+
+            # P002 (only C001 as blocker) should now be fully feasible
+            p002_fc = next(
+                (r for r in results
+                 if r.impact_type == "FEASIBILITY_CHANGE" and r.affected_id == "P002"),
+                None,
+            )
+            if p002_fc:
+                self.assertEqual(p002_fc.after_status, "feasible",
+                                 "P002 had only C001 as constraint — should now be feasible")
+                self.assertEqual(len(p002_fc.remaining_constraints), 0,
+                                 "P002 should have no remaining constraints")
         finally:
             rg_mod._conn = original_conn
 
@@ -530,6 +562,177 @@ class TestGraphVsTextRetrieval(unittest.TestCase):
             + " | Graph traversal: "
             + ("FOUND" if graph_found else "NOT FOUND")
         )
+
+
+class TestCustomIngestion(unittest.TestCase):
+    """
+    T11 — Custom end-to-end ingestion (non-demo data).
+
+    Verifies that the impact pipeline works for atoms and relationships
+    written dynamically — not just the pre-seeded demo scenario.
+    Also covers RELATED_TO-only paths as a negative control.
+    """
+
+    def setUp(self):
+        self.conn = _make_graph()
+
+    def test_custom_enables_triggers_constraint_resolved(self):
+        """
+        A custom atom (not in the demo) that ENABLES an existing constraint
+        should produce CONSTRAINT_RESOLVED.  Proves the pipeline works for
+        genuinely new discoveries, not just pre-seeded demo relationships.
+        """
+        # Insert a custom non-demo atom
+        self.conn.execute(
+            "MERGE (k:KAtom {id:'CUSTOM_01'}) "
+            "SET k.type='Fact', k.name='Novel Error Correction Scheme', "
+            "k.content='New coding scheme reduces error rates to 10^-9.', "
+            "k.status='active', k.domain='quantum-computing', k.created_at=9999, "
+            "k.is_inferred=false, k.source_id='S_CUSTOM'"
+        )
+        # Relationship to existing constraint — written dynamically, not from demo seed
+        self.conn.execute(
+            "MATCH (a:KAtom {id:'CUSTOM_01'}),(b:KAtom {id:'C002'}) "
+            "MERGE (a)-[:ENABLES]->(b)"
+        )
+
+        import relate_graph as rg_mod
+        import impact_engine as ie
+
+        original_conn = rg_mod._conn
+        rg_mod._conn = self.conn
+        try:
+            results = ie.analyze_impact(["CUSTOM_01"])
+            types = [r.impact_type for r in results]
+            self.assertIn(
+                "CONSTRAINT_RESOLVED", types,
+                f"Custom atom enabling C002 should produce CONSTRAINT_RESOLVED; got {types}",
+            )
+            cr = next(r for r in results if r.impact_type == "CONSTRAINT_RESOLVED")
+            self.assertEqual(cr.affected_id, "C002")
+        finally:
+            rg_mod._conn = original_conn
+
+    def test_related_to_only_does_not_trigger_feasibility_change(self):
+        """
+        Negative control: an atom connected only via RELATED_TO (weak/semantic
+        link) must not trigger FEASIBILITY_CHANGE.  FEASIBILITY_CHANGE requires
+        the ENABLES→BLOCKS structural pattern.
+        """
+        self.conn.execute(
+            "MERGE (k:KAtom {id:'WEAK_01'}) "
+            "SET k.type='Fact', k.name='Tangentially Related Finding', "
+            "k.content='A finding somewhat related to quantum coherence.', "
+            "k.status='active', k.domain='quantum-computing', k.created_at=9999, "
+            "k.is_inferred=false, k.source_id='S_WEAK'"
+        )
+        # Only RELATED_TO — no ENABLES, no BLOCKS
+        self.conn.execute(
+            "MATCH (a:KAtom {id:'WEAK_01'}),(b:KAtom {id:'C001'}) "
+            "MERGE (a)-[:RELATED_TO]->(b)"
+        )
+
+        import relate_graph as rg_mod
+        import impact_engine as ie
+
+        original_conn = rg_mod._conn
+        rg_mod._conn = self.conn
+        try:
+            results = ie.analyze_impact(["WEAK_01"])
+            fc = [r for r in results if r.impact_type == "FEASIBILITY_CHANGE"]
+            self.assertEqual(
+                len(fc), 0,
+                f"RELATED_TO-only path must not produce FEASIBILITY_CHANGE; got {fc}",
+            )
+        finally:
+            rg_mod._conn = original_conn
+
+
+class TestInferredDistinction(unittest.TestCase):
+    """
+    T12 — Inferred atoms and relationships are distinguishable from observed facts.
+
+    is_inferred=True marks LLM-inferred content; is_inferred=False marks
+    facts explicitly stated in a source.  Both flags must be stored and
+    queryable in Relate.
+    """
+
+    def setUp(self):
+        self.conn = _make_graph()
+
+    def test_inferred_atom_flag_stored(self):
+        """is_inferred=True is persisted and readable on KAtom nodes."""
+        self.conn.execute(
+            "MERGE (k:KAtom {id:'INF_01'}) "
+            "SET k.type='Idea', k.name='Inferred Possibility', "
+            "k.content='Deduced from multiple constraints.', "
+            "k.status='dormant', k.domain='test', k.created_at=1, k.is_inferred=true"
+        )
+        cur = self.conn.execute(
+            "MATCH (k:KAtom {id:'INF_01'}) RETURN k.is_inferred AS inf"
+        )
+        rows = list(cur)
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(rows[0]["inf"],
+                        "is_inferred=True should be stored on inferred atoms")
+
+    def test_observed_atom_flag_stored(self):
+        """is_inferred=False is persisted and readable on KAtom nodes."""
+        self.conn.execute(
+            "MERGE (k:KAtom {id:'OBS_01'}) "
+            "SET k.type='Fact', k.name='Explicit Source Fact', "
+            "k.content='Directly stated in the source document.', "
+            "k.status='active', k.domain='test', k.created_at=1, k.is_inferred=false"
+        )
+        cur = self.conn.execute(
+            "MATCH (k:KAtom {id:'OBS_01'}) RETURN k.is_inferred AS inf"
+        )
+        rows = list(cur)
+        self.assertEqual(len(rows), 1)
+        self.assertFalse(rows[0]["inf"],
+                         "is_inferred=False should be stored on observed facts")
+
+    def test_inferred_relationship_flag_stored(self):
+        """is_inferred=True and confidence are persisted on relationship properties."""
+        self.conn.execute(
+            "MATCH (a:KAtom {id:'C001'}),(b:KAtom {id:'P001'}) "
+            "MERGE (a)-[r:RELATED_TO]->(b) "
+            "SET r.is_inferred=true, r.confidence=0.6, r.description='Inferred link'"
+        )
+        cur = self.conn.execute(
+            "MATCH (a:KAtom {id:'C001'})-[r:RELATED_TO]->(b:KAtom {id:'P001'}) "
+            "RETURN r.is_inferred AS inf, r.confidence AS conf"
+        )
+        rows = list(cur)
+        self.assertGreater(len(rows), 0, "RELATED_TO edge should exist")
+        self.assertTrue(rows[0]["inf"],
+                        "is_inferred should be True on inferred relationships")
+        self.assertAlmostEqual(rows[0]["conf"], 0.6, places=2)
+
+    def test_observed_and_inferred_atoms_are_distinguishable(self):
+        """
+        A graph with mixed observed/inferred atoms returns both types correctly.
+        Judges can filter by is_inferred to separate extracted facts from deductions.
+        """
+        self.conn.execute(
+            "MERGE (k:KAtom {id:'MIX_OBS'}) "
+            "SET k.type='Fact', k.name='Observed', "
+            "k.content='Stated.', k.status='active', k.domain='test', "
+            "k.created_at=1, k.is_inferred=false"
+        )
+        self.conn.execute(
+            "MERGE (k:KAtom {id:'MIX_INF'}) "
+            "SET k.type='Idea', k.name='Inferred', "
+            "k.content='Deduced.', k.status='dormant', k.domain='test', "
+            "k.created_at=2, k.is_inferred=true"
+        )
+        cur = self.conn.execute(
+            "MATCH (k:KAtom) WHERE k.id IN ['MIX_OBS', 'MIX_INF'] "
+            "RETURN k.id AS id, k.is_inferred AS inf ORDER BY k.id"
+        )
+        rows = {r["id"]: r["inf"] for r in cur}
+        self.assertFalse(rows.get("MIX_OBS"), "MIX_OBS should not be inferred")
+        self.assertTrue(rows.get("MIX_INF"), "MIX_INF should be inferred")
 
 
 if __name__ == "__main__":

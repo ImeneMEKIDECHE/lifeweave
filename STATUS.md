@@ -4,32 +4,38 @@
 
 ---
 
-## Test Evidence
+## Test Results
 
 ```
 $ python3 -m pytest tests/test_impact.py -v
-========================= 17 passed, 1 warning in 0.20s =========================
+========================= 23 passed, 1 warning in 0.63s =========================
 ```
 
-| ID  | Test                                               | Class                     | Result |
-|-----|----------------------------------------------------|---------------------------|--------|
-| T1a | 3-hop path F005→C001→P001 reachable                | TestMultiHopImpact        | ✅     |
-| T1b | Path contains ENABLES then BLOCKS                  | TestMultiHopImpact        | ✅     |
-| T1c | Impact engine detects FEASIBILITY_CHANGE           | TestMultiHopImpact        | ✅     |
-| T2a | 2-hop F006→C002 reachable via ENABLES              | TestConstraintResolution  | ✅     |
-| T2b | Impact engine detects CONSTRAINT_RESOLVED          | TestConstraintResolution  | ✅     |
-| T3a | CONTRADICTS relationship exists (F005→F001)        | TestContradiction         | ✅     |
-| T3b | Impact engine detects CONTRADICTION                | TestContradiction         | ✅     |
-| T3c | scan_contradictions finds all CONTRADICTS edges    | TestContradiction         | ✅     |
-| T4  | Remaining constraints include C002 and C003        | TestRemainingConstraints  | ✅     |
-| T5a | Duplicate KAtom MERGE is idempotent                | TestDuplicateIngestion    | ✅     |
-| T5b | Duplicate relationship MERGE is idempotent         | TestDuplicateIngestion    | ✅     |
-| T6  | Data survives Relate close() + reconnect           | TestPersistence           | ✅     |
-| T7a | ImpactResult carries source evidence               | TestEvidenceProvenance    | ✅     |
-| T7b | Source traceable via MENTIONS edge                 | TestEvidenceProvenance    | ✅     |
-| T8  | Unrelated fact produces zero impacts               | TestFalsePositives        | ✅     |
-| T10 | max_hops=3 stops at HOP_C, not HOP_E (5 hops)     | TestDepthLimit            | ✅     |
-| T9  | Text search misses P001; graph traversal finds it  | TestGraphVsTextRetrieval  | ✅     |
+| ID | Test | Class | Result |
+|----|------|-------|--------|
+| T1a | 3-hop path F005→C001→P001 reachable | TestMultiHopImpact | ✅ |
+| T1b | Path contains ENABLES then BLOCKS | TestMultiHopImpact | ✅ |
+| T1c | FEASIBILITY_CHANGE detected for P001 | TestMultiHopImpact | ✅ |
+| T2a | 2-hop F006→C002 reachable via ENABLES | TestConstraintResolution | ✅ |
+| T2b | CONSTRAINT_RESOLVED detected | TestConstraintResolution | ✅ |
+| T3a | CONTRADICTS relationship exists (F005→F001) | TestContradiction | ✅ |
+| T3b | CONTRADICTION impact detected | TestContradiction | ✅ |
+| T3c | scan_contradictions finds all CONTRADICTS edges | TestContradiction | ✅ |
+| T4 | P001 is partially-feasible; C001 NOT in remaining; P002 is fully feasible | TestRemainingConstraints | ✅ |
+| T5a | Duplicate KAtom MERGE is idempotent | TestDuplicateIngestion | ✅ |
+| T5b | Duplicate relationship MERGE is idempotent | TestDuplicateIngestion | ✅ |
+| T6 | Data survives Relate close() + reconnect | TestPersistence | ✅ |
+| T7a | ImpactResult carries source evidence | TestEvidenceProvenance | ✅ |
+| T7b | Source traceable via MENTIONS edge | TestEvidenceProvenance | ✅ |
+| T8 | Isolated unrelated atom → 0 impacts | TestFalsePositives | ✅ |
+| T10 | max_hops=3 stops at correct depth | TestDepthLimit | ✅ |
+| T9 | Keyword baseline cannot find P001; graph finds it | TestGraphVsTextRetrieval | ✅ |
+| T11a | Custom non-demo atom with ENABLES triggers CONSTRAINT_RESOLVED | TestCustomIngestion | ✅ |
+| T11b | RELATED_TO-only path → 0 FEASIBILITY_CHANGE (negative control) | TestCustomIngestion | ✅ |
+| T12a | is_inferred=True stored on inferred KAtom nodes | TestInferredDistinction | ✅ |
+| T12b | is_inferred=False stored on observed KAtom nodes | TestInferredDistinction | ✅ |
+| T12c | is_inferred=True + confidence stored on relationships | TestInferredDistinction | ✅ |
+| T12d | Mixed graph: inferred vs observed correctly distinguishable | TestInferredDistinction | ✅ |
 
 ---
 
@@ -38,108 +44,141 @@ $ python3 -m pytest tests/test_impact.py -v
 ```
 app_research.py          ← Streamlit UI (standalone, port 8502)
     │
-    ├── demo_researcher.py   ← Synthetic demo graph seeder (quantum imaging scenario)
+    ├── demo_researcher.py   ← Synthetic demo scenario (quantum imaging, 100% fictional)
     │
-    ├── relate_graph.py      ← PRIMARY: Relate embedded graph engine
-    │       KAtom nodes + Source nodes
-    │       Multi-hop Cypher traversal (native variable-length paths)
-    │       File: lifeweave_research.rl
+    ├── relate_graph.py      ← PRIMARY: relate-db==1.6.0 embedded graph engine
+    │       KAtom nodes + Source nodes + typed relationships
+    │       Multi-hop variable-length Cypher: MATCH p=(a)-[*1..N]->(b)
+    │       Idempotent MERGE throughout
+    │       File: lifeweave_research.rl (separate from lifeweave_memory.rl)
     │
     ├── impact_engine.py     ← Deterministic impact classifier
     │       ImpactResult dataclass
-    │       Classifies: FEASIBILITY_CHANGE, CONSTRAINT_RESOLVED,
-    │                   CONTRADICTION, OPPORTUNITY
-    │       Zero LLM calls for path finding
+    │       partially-feasible vs feasible distinction (addresses constraint #1)
+    │       _find_remaining_constraints uses addressed_constraint_id (not new atom ID)
     │
-    └── llm_research.py      ← LLM used ONLY for:
-            1. KAtom JSON extraction from free text
-            2. Impact narrative synthesis (after graph finds paths)
-            3. Contradiction explanation
-            Model: claude-haiku-4-5
+    └── llm_research.py      ← LLM scope (Claude Haiku) limited to:
+            1. KAtom JSON extraction from free text  [NOT deterministic]
+            2. Impact narrative synthesis after graph finds paths  [optional]
+            3. Contradiction explanation  [optional]
 ```
 
-### Why Relate is the signature component
+### Why Relate is the primary component
 
-Relate is not a cache or optional layer — it **is** the graph engine:
-
-- Multi-hop traversal: `MATCH p=(a:KAtom)-[*1..3]->(b:KAtom)` with `nodes(p)` / `relationships(p)`
+- Variable-length traversal: `MATCH p=(a:KAtom {id:$id})-[*1..3]->(b:KAtom)` with
+  `nodes(p)` / `relationships(p)` — native Relate Cypher, no workarounds
 - Idempotent MERGE for all writes (KAtoms, Sources, relationships)
-- Exclusive file lock + `close()` lifecycle respected across all callers
-- Cypher `type(r)` for relationship classification
-- `CONTRADICTS` edge detection via `scan_contradictions()`
-- All graph paths are inspectable, deterministic, non-hallucinated
+- Exclusive file lock respected (`conn.close()` mandatory before reconnect)
+- `type(r)` for relationship classification within paths
+- `is_inferred` flag stored on both nodes and relationships
+- Two isolated DB files prevent personal data leakage into demo mode
 
 ---
 
-## Key Architectural Decisions
+## Package Information
 
-| Decision | Choice | Rationale |
-|----------|--------|-----------|
-| Path-finding engine | Relate (native Cypher) | Zero LLM hallucination; inspectable evidence |
-| LLM scope | Extraction + narrative only | Graph logic stays deterministic |
-| Impact classification | Rule-based on rel_sequence | Reproducible; testable; no prompt sensitivity |
-| DB isolation | `lifeweave_research.rl` separate from `lifeweave_memory.rl` | Demo doesn't corrupt personal data |
-| Relate lock handling | `conn.close()` explicit; singleton per process | Prevents `storage locked` on reconnect |
-| Variable-length BLOCKS filter | Single-hop `[:BLOCKS]` only | `[*1..N {rel:'BLOCKS'}]` returns empty silently |
-| Test isolation | Each test class: `clear_research_graph()` in setUp | No state leakage between tests |
+| Package | PyPI name | Import | Version tested |
+|---------|-----------|--------|---------------|
+| Relate graph engine | `relate-db` | `import relate` | `1.6.0` |
+| LLM | `anthropic` | `import anthropic` | `>=0.100.0` |
+| UI | `streamlit` | — | `>=1.40.0` |
+| Graph viz | `pyvis` | — | `>=0.3.2` |
 
----
-
-## Blockers Resolved
-
-| Blocker | Root cause | Fix |
-|---------|-----------|-----|
-| `remaining_constraints` empty | `[*1..3 {rel:'BLOCKS'}]` silently empty (no `rel` property on relationships) | Use single-hop `[:BLOCKS]` pattern |
-| Persistence test: `storage locked` | `conn1` still open when `conn2` connected to same file | `conn1.close()` before reconnect |
-| Test T1 assertion wrong | Both P001 and P002 get FEASIBILITY_CHANGE; `next()` returned P002 | `assertIn("P001", affected)` |
-| Cloudflare tunnel URL expired | Quick tunnels expire ~48h | Restart `cloudflared` for new URL |
+**Note:** The PyPI package name is `relate-db`, NOT `relate`. Installing `pip install relate`
+would install a different unrelated package. The `requirements.txt` has been corrected to
+`relate-db==1.6.0`.
 
 ---
 
-## Open Items
+## Critical Bugs Fixed (adversarial review)
 
-| Item | Priority | Owner |
-|------|----------|-------|
-| Start `app_research.py` on port 8502 | HIGH | Imène |
-| Restart cloudflared pointing to 8502 | HIGH | Imène |
-| Film 90-second demo video | HIGH | Imène |
-| Devpost submission form | CRITICAL | Imène |
-| Neo4j Aura optional integration | LOW | — |
+| # | Issue | Root Cause | Fix |
+|---|-------|-----------|-----|
+| 1 | FEASIBILITY_CHANGE overclaimed full feasibility | `_find_remaining_constraints` passed new atom ID instead of constraint ID → all blockers included as remaining | Pass `steps[-1]["from_id"]` (addressed constraint); distinguish `partially-feasible` (remaining > 0, conf 0.65) vs `feasible` (no remaining, conf 0.82) with explicit "verify graph completeness" caveat |
+| 2 | Synthetic data not prominently labeled | No UI banner | Added `st.info()` banner to main() with synthetic data notice |
+| 3 | "Zero hallucination" claim | Incorrect — extraction uses LLM | Replaced with scoped claim: "graph traversal is deterministic; extraction may contain errors" |
+| 4 | "Text Retrieval Benchmark" misleading | Implied RAG/semantic comparison | Relabeled "Keyword Retrieval Baseline"; added note that semantic/vector comparison would differ |
+| 5 | `relate>=0.1.0` wrong package name | PyPI package is `relate-db` | Fixed to `relate-db==1.6.0` |
+| 6 | Tests only covered pre-seeded demo paths | Custom ingestion untested | Added T11a (custom ENABLES path), T11b (RELATED_TO negative control) |
+| 7 | Inferred distinction not tested | No test for `is_inferred` flag | Added T12a–T12d covering atoms and relationships |
+| 8 | README described personal app only | Research Mode not surfaced | Added Research Mode section at top of README; created DEVPOST.md |
+| 9 | Public mode guard missing | Any user could mutate graph, trigger LLM API calls | Added `RESEARCH_MODE_PUBLIC=1` env var: disables reset buttons, blocks LLM ingestion |
+
+---
+
+## Accurate Claims (post-fix)
+
+| Claim | Accuracy |
+|-------|---------|
+| Graph path finding is deterministic | ✅ True — Cypher traversal given fixed graph state |
+| Impact classification is deterministic | ✅ True — rule-based on rel_sequence |
+| LLM extraction is deterministic | ❌ False — not stated anywhere now |
+| Keyword baseline cannot find MedQuantum | ✅ True — zero token overlap proven in T9 |
+| Graph advantage over semantic search | ⚠️ Partial — semantic search might find the atom; still lacks typed hop evidence |
+| `partially-feasible` = globally feasible | ❌ False — not stated; explicitly disclaimed |
+| `feasible` (no modeled constraints) = globally feasible | ❌ False — explicitly caveated in description and UI |
+
+---
+
+## Known Limitations (for judges)
+
+1. **Extraction quality depends on LLM.** Claude Haiku may misclassify atom types,
+   miss relationships, or summarise content inaccurately. Relationships created from
+   LLM extraction should be treated as probabilistic.
+
+2. **Graph completeness is not verified.** The impact engine finds impacts from
+   MODELED constraints only. If a constraint is missing from the graph, the engine
+   will not detect it.
+
+3. **Single-user Relate file.** The `.rl` file is shared by all browser sessions on
+   the same Streamlit process. Concurrent resets from multiple users would conflict.
+   Use `RESEARCH_MODE_PUBLIC=1` for public deployment.
+
+4. **`relate-db` exclusive lock.** Only one process can hold the Relate connection
+   at a time. Running tests while the app is running against the same file would fail.
+   Tests use `:memory:` or separate temp files.
+
+5. **Keyword baseline, not semantic baseline.** T9 and the validation table compare
+   graph traversal against exact token matching. A semantic or vector-similarity
+   retrieval system would outperform keyword matching but would still lack explicit
+   typed evidence paths.
+
+6. **Demo data is 100% fictional.** All numbers (error rates, coherence times),
+   organisations, people, and journal names are invented for demonstration purposes.
 
 ---
 
 ## Running the Demo
 
 ```bash
-# 1. Install dependencies
-pip install relate anthropic streamlit pyvis pytest
+# 1. Install (note: relate-db, not relate)
+pip install relate-db==1.6.0 anthropic streamlit pyvis pytest
 
 # 2. Set API key
 export ANTHROPIC_API_KEY=sk-ant-...
 
-# 3. Run app (port 8502 to avoid conflict with app.py on 8501)
+# 3. Run app
 streamlit run app_research.py --server.port 8502
 
 # 4. Run tests
 python3 -m pytest tests/test_impact.py -v
 
 # 5. Demo sequence
-# a. Click "Seed Demo Graph" in sidebar
-# b. Go to ⚡ Ingest Discovery → "Load Demo Discovery"
-# c. Click "Ingest & Analyse"
-# d. Go to 📊 Impact Analysis → see FEASIBILITY_CHANGE on MedQuantum Project
-# e. Click "Generate Full Narrative" for LLM synthesis
-# f. Go to 🧪 Validation → run tests + see graph vs text benchmark
+# a. App auto-seeds on first load (14 atoms, 5 sources)
+# b. ⚡ Ingest Discovery → Load Demo Discovery → Extract & Analyse Impact
+# c. 📊 Impact Analysis → see FEASIBILITY_CHANGE with remaining constraints
+# d. 🧪 Validation → Run Tests → all 23 pass
 ```
 
 ---
 
 ## Next Required Owner Action
 
-**Imène** — start the app and film the demo:
+**Imène** — film the 90-second demo following DEMO.md, then submit on Devpost before 18:00 PST.
 
 ```bash
-streamlit run /Users/imene_mekideche/lifeweave/app_research.py --server.port 8502
+# App already running at:
+http://localhost:8502
 ```
 
-Then: Devpost submission before 18:00 PST 2026-12-11.
+Do not merge `hackathon` → `main` or `feature/relate-memory` without approval.

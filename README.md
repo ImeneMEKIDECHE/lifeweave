@@ -6,11 +6,60 @@
 
 ---
 
+## 🏆 Hackathon Entry — LifeWeave Research Mode
+
+**Branch:** `hackathon` | **Submission:** Relate by Neo4j Hackathon, December 2026
+
+### What it does
+
+LifeWeave Research Mode is a graph-powered discovery impact engine built on **Relate** (embedded Cypher graph DB). When a new research paper or document is ingested, the engine traverses the knowledge graph to find which existing projects, constraints, and ideas are affected — using bounded multi-hop Cypher paths, not LLM hallucination.
+
+**The signature demonstration:** a quantum medical imaging project abandoned in 2024 as *infeasible* is detected as *partially feasible* after a 2026 paper on room-temperature quantum coherence is ingested — via a 2-hop graph path with full evidence provenance. One constraint (FDA certification) remains unresolved, so the system correctly reports *partially-feasible*, not *feasible*.
+
+### Research Mode — Quick Start
+
+```bash
+git clone https://github.com/ImeneMEKIDECHE/lifeweave.git
+cd lifeweave
+git checkout hackathon
+pip install -r requirements.txt    # includes relate-db==1.6.0
+
+export ANTHROPIC_API_KEY="sk-ant-..."
+
+# Run Research Mode (port 8502, separate from personal app)
+streamlit run app_research.py --server.port 8502
+
+# Public demo mode (disables mutations and LLM-based custom ingestion)
+RESEARCH_MODE_PUBLIC=1 streamlit run app_research.py --server.port 8502
+
+# Run all 23 tests
+python3 -m pytest tests/test_impact.py -v
+```
+
+> **All data in the Research Mode demo is entirely synthetic.** All organisations,
+> people, numerical findings, and projects are fictional.
+
+### Research Mode — Key files
+
+| File | Role |
+|------|------|
+| `relate_graph.py` | Relate engine: KAtom/Source nodes, multi-hop Cypher traversal |
+| `impact_engine.py` | Deterministic impact classifier (no LLM for path finding) |
+| `demo_researcher.py` | Reproducible synthetic quantum imaging scenario |
+| `llm_research.py` | Claude for atom extraction + narrative synthesis only |
+| `app_research.py` | Standalone Streamlit UI (4 tabs), port 8502 |
+| `tests/test_impact.py` | 23 tests: multi-hop, contradiction, persistence, provenance |
+
+### Relate package
+
+The embedded graph engine is published as `relate-db` on PyPI (not `relate`).
+Import as `import relate` once installed.  Tested on `relate-db==1.6.0`.
+
+---
+
 > **⚠️ Demo dataset notice:** All knowledge fragments, entities, goals, projects, people, and figures in this application are entirely fictional and generated for demonstration purposes. Any resemblance to real persons, organisations, or situations is coincidental.
 
-## 🌐 Live Demo
-
-**[https://remind-sign-electronics-king.trycloudflare.com](https://remind-sign-electronics-king.trycloudflare.com)**
+## 🌐 Live Demo (Personal App — original entry)
 
 Demo runs on a live Neo4j Aura graph with 15 synthetic knowledge fragments and 33 entities pre-loaded.
 

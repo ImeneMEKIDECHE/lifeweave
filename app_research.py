@@ -14,6 +14,10 @@ An abandoned project becomes feasible after a new technical discovery.
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+# Public demo mode: set RESEARCH_MODE_PUBLIC=1 to disable all graph mutations
+# and block arbitrary LLM-based text ingestion (API cost + shared state risk).
+IS_PUBLIC = os.getenv("RESEARCH_MODE_PUBLIC", "0") == "1"
+
 import streamlit as st
 from datetime import datetime
 
@@ -168,26 +172,29 @@ def sidebar():
 
         st.divider()
         st.markdown("**Demo Controls**")
-        if st.button("🔄 Reset to Pre-Discovery State", use_container_width=True):
-            if st.session_state.get("confirm_reset_r"):
-                demo.reset_to_pre_discovery()
-                for k in list(st.session_state.keys()):
-                    del st.session_state[k]
-                st.rerun()
-            else:
-                st.session_state["confirm_reset_r"] = True
-                st.warning("Click again to confirm reset")
+        if IS_PUBLIC:
+            st.caption("🔒 Public mode — mutations disabled")
+        else:
+            if st.button("🔄 Reset to Pre-Discovery State", use_container_width=True):
+                if st.session_state.get("confirm_reset_r"):
+                    demo.reset_to_pre_discovery()
+                    for k in list(st.session_state.keys()):
+                        del st.session_state[k]
+                    st.rerun()
+                else:
+                    st.session_state["confirm_reset_r"] = True
+                    st.warning("Click again to confirm reset")
 
-        if st.button("🗑️ Full Reset (re-seed)", use_container_width=True):
-            if st.session_state.get("confirm_full_reset"):
-                rg.clear_research_graph()
-                demo.seed_research_graph()
-                for k in list(st.session_state.keys()):
-                    del st.session_state[k]
-                st.rerun()
-            else:
-                st.session_state["confirm_full_reset"] = True
-                st.warning("Click again to confirm")
+            if st.button("🗑️ Full Reset (re-seed)", use_container_width=True):
+                if st.session_state.get("confirm_full_reset"):
+                    rg.clear_research_graph()
+                    demo.seed_research_graph()
+                    for k in list(st.session_state.keys()):
+                        del st.session_state[k]
+                    st.rerun()
+                else:
+                    st.session_state["confirm_full_reset"] = True
+                    st.warning("Click again to confirm")
 
 
 # ── Graph visualiser ──────────────────────────────────────────────────────────
@@ -270,11 +277,17 @@ def _build_graph_html(atoms, rels, highlight_ids=None, changed_ids=None):
     for r in rels:
         if r["from_id"] in atom_map and r["to_id"] in atom_map:
             ec = REL_COLORS.get(r["rel_type"], "#64748b")
+            is_inferred_edge = bool(r.get("is_inferred", False))
+            hover_title = (
+                f"<b>{r['rel_type']}</b>"
+                + ("<br><i>inferred (not explicitly stated in source)</i>"
+                   if is_inferred_edge else "")
+            )
             net.add_edge(
                 r["from_id"], r["to_id"],
                 color={"color": ec, "highlight": "#ffffff", "hover": "#ffffff"},
-                title=f"<b>{r['rel_type']}</b>",
-                dashes=(r["rel_type"] in ("RELATED_TO", "SUPERSEDES")),
+                title=hover_title,
+                dashes=(r["rel_type"] in ("RELATED_TO", "SUPERSEDES") or is_inferred_edge),
             )
 
     with tempfile.NamedTemporaryFile(suffix=".html", delete=False,
@@ -338,6 +351,7 @@ def tab_graph():
         f'<div style="margin-bottom:0.75rem">{type_swatches}'
         f'<span style="font-size:0.78rem;color:#fbbf24;margin-left:8px">★ New node</span>'
         f'<span style="font-size:0.78rem;color:#22c55e;margin-left:12px">● Status changed</span>'
+        f'<span style="font-size:0.78rem;color:#94a3b8;margin-left:12px">- - Inferred/weak edge</span>'
         f'</div>',
         unsafe_allow_html=True,
     )
@@ -463,6 +477,15 @@ def tab_ingest():
 
         # Check if this is the demo scenario (use pre-built data for reliability)
         is_demo = "diamond nv" in content.lower() or "NV center" in content
+
+        # Public mode: block arbitrary LLM ingestion to prevent API cost and
+        # shared-state corruption. Only the pre-built demo path is allowed.
+        if IS_PUBLIC and not is_demo:
+            st.warning(
+                "Public demo mode — only the pre-built demo discovery is available. "
+                "Run locally with `RESEARCH_MODE_PUBLIC=0` to ingest custom text."
+            )
+            return
 
         if is_demo:
             with st.spinner("Ingesting demo discovery into Relate graph…"):
@@ -684,7 +707,7 @@ def tab_validation():
 
     if st.button("▶ Run Tests", type="primary", use_container_width=True):
         import subprocess
-        with st.spinner("Running 17 tests…"):
+        with st.spinner("Running 23 tests…"):
             result = subprocess.run(
                 [
                     "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
@@ -709,21 +732,27 @@ def tab_validation():
         st.code(output, language="text")
 
     st.divider()
-    st.markdown('<p class="section-title">Graph vs Text Retrieval Benchmark</p>',
+    st.markdown('<p class="section-title">Graph vs Keyword Retrieval Baseline</p>',
                 unsafe_allow_html=True)
     st.markdown(
         """
-        **Scenario:** New fact: *"Diamond NV centres at room temperature"*
-        | | Text Search | Graph Traversal |
-        |---|---|---|
-        | Finds "MedQuantum Project" | ❌ No keyword overlap | ✅ 2-hop: F005→C001→P001 |
-        | Finds "FDA Certification constraint" | ❌ Unrelated terms | ✅ Via P001 blockers |
-        | Finds "Dr Chen" (resource) | ❌ Not in text | ✅ Via P001→R001 |
-        | Evidence path | ✗ None | ✅ Full hop trace |
-        | False positives | High (keyword noise) | Low (typed relationships) |
+        **Baseline method:** exact token matching against atom content and names
+        (not semantic search, not vector similarity — a keyword baseline only).
 
-        Graph traversal finds **3 impacted entities** that text search cannot reach
-        due to zero lexical overlap with the new discovery text.
+        **Scenario:** New fact content: *"Diamond NV centres at room temperature"*
+
+        | | Keyword baseline | Graph traversal |
+        |---|---|---|
+        | Finds "MedQuantum Project" | ❌ No token overlap | ✅ 2-hop: F005→[ENABLES]→C001→[BLOCKS]→P001 |
+        | Finds "FDA Certification constraint" | ❌ No token overlap | ✅ Via remaining blockers of P001 |
+        | Finds "Dr Chen" (resource) | ❌ Not in text | ✅ Via R001→[ENABLES]→P001 |
+        | Evidence path | ✗ None | ✅ Full typed hop trace |
+        | False positives | Possible (lexical noise) | Low (typed, explicit relationships) |
+
+        Graph traversal finds **3 entities** that keyword search cannot reach due to
+        zero lexical overlap. Note: a semantic / vector-similarity baseline might
+        outperform keyword search, but would still lack explicit hop-by-hop evidence paths.
+        The graph advantage is traceability, not just retrieval coverage.
         """
     )
 
@@ -785,6 +814,16 @@ def main():
         the feasibility of previously acquired knowledge.
       </p>
     </div>""", unsafe_allow_html=True)
+
+    st.info(
+        "**Synthetic demo dataset** — all knowledge atoms, sources, organisations, "
+        "people, numerical findings and research projects in this demo are entirely "
+        "fictional and generated for demonstration purposes.  "
+        "Graph traversal is deterministic. "
+        "LLM-based atom extraction (custom text ingestion) is not deterministic "
+        "and may contain extraction errors.",
+        icon="⚠️",
+    )
 
     sidebar()
 

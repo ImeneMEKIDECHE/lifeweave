@@ -1,7 +1,11 @@
 # LifeWeave Research Mode — 90-Second Demo Script
 
-> For judges: every impact shown is computed by deterministic Relate graph traversal.
-> No LLM is involved in path finding. All paths are inspectable.
+> **All data in this demo is entirely synthetic.** All organisations, people, numerical
+> findings, sources and projects are fictional and generated for demonstration purposes.
+>
+> Graph path traversal is deterministic. LLM-based atom extraction is not deterministic
+> and may contain extraction errors. Treat LLM-extracted content as probabilistic, not
+> ground truth.
 
 ---
 
@@ -20,61 +24,63 @@ Browser: `http://localhost:8502`
 
 ### [0:00–0:10] — Hook
 
-**Screen:** App loads. Sidebar shows "0 atoms / 0 sources".
+**Screen:** App loads. Synthetic data notice visible. Sidebar shows "0 atoms / 0 sources".
 
 **Narration:**
 > "In research, discoveries don't happen in isolation. A finding in one field can unblock
 > a stalled project in another — but only if someone connects the dots.
-> LifeWeave Research Mode does that automatically, using a live knowledge graph."
+> LifeWeave Research Mode does that automatically, using a live knowledge graph
+> powered by Relate."
 
 ---
 
 ### [0:10–0:25] — Seed the graph
 
-**Action:** Click **"Seed Demo Graph"** in sidebar.
+**Action:** Let the app auto-seed (or trigger manually via sidebar if needed).
 
-**Screen:** Graph tab shows 14 KAtom nodes. `MedQuantum Project` node is red (infeasible).
-Sidebar: "14 atoms / 5 sources".
+**Screen:** 🔬 Knowledge Graph tab. 14 KAtom nodes appear. `MedQuantum Project` node is
+red (infeasible). Dashed edges indicate inferred or weak links.
 
 **Narration:**
-> "We load a research landscape: 14 knowledge atoms across quantum physics, medical imaging,
-> and regulatory compliance. The MedQuantum imaging project is flagged infeasible —
-> blocked by three hard constraints: cryogenic cooling, error rate limits, and FDA approval.
-> The project was abandoned in 2024."
+> "We load a synthetic research landscape: 14 knowledge atoms across quantum physics,
+> medical imaging, and regulatory compliance. The MedQuantum imaging project is flagged
+> infeasible — blocked by three constraints: cryogenic cooling, error rate limits, and
+> FDA approval. The project was abandoned in 2024."
 
 ---
 
 ### [0:25–0:45] — Ingest a new discovery
 
-**Action:** Click **⚡ Ingest Discovery** tab → click **"Load Demo Discovery"**.
+**Action:** Click ⚡ **Ingest Discovery** tab → click **Load Demo Discovery**.
 
-**Screen:** Text box fills with the Nature Physics 2026 abstract about room-temperature
-quantum coherence via diamond NV centers.
+**Screen:** Text box fills with the fictional 2026 Nature Physics abstract about
+room-temperature quantum coherence.
 
-**Action:** Click **"Ingest & Analyse"**.
+**Action:** Click **Extract & Analyse Impact**.
 
-**Screen:** Progress: "Extracting atoms… Analysing impact…"
-Result: 3 new atoms extracted, 6 relationships added, 3 impacts detected.
+**Screen:** "Ingesting demo discovery into Relate graph…"
+Result: 3 new atoms, 6 relationships, impacts detected.
 
 **Narration:**
-> "We ingest a new paper: room-temperature quantum coherence via diamond NV centers.
-> Claude extracts 3 knowledge atoms. The graph engine then runs bounded multi-hop traversal —
-> pure Relate Cypher, no LLM — to find what this discovery touches."
+> "We ingest a fictional 2026 paper on room-temperature quantum coherence. The app writes
+> three new knowledge atoms to Relate, then runs bounded multi-hop Cypher traversal —
+> pure graph logic — to find what this discovery touches."
 
 ---
 
 ### [0:45–1:05] — Inspect the impacts
 
-**Action:** Click **📊 Impact Analysis** tab.
+**Action:** Click 📊 **Impact Analysis** tab.
 
 **Screen:** Three impact cards:
 
 ```
 ⚡ FEASIBILITY_CHANGE  ·  MedQuantum Project (P001)
-   infeasible → feasible
-   Path: NV Centers (F005) —[ENABLES]→ Cryogenic Cooling (C001) —[BLOCKS]→ MedQuantum Project
+   infeasible → partially-feasible  ·  confidence 65%
+   Path: NV Centers (F005) —[ENABLES]→ Cryogenic Cooling (C001) —[BLOCKS]→ MedQuantum
+   Remaining unresolved: Quantum Error Rate, FDA Class III Certification
 
-🔓 CONSTRAINT_RESOLVED  ·  Coherence Error Rate (C002)
+✅ CONSTRAINT_RESOLVED  ·  Coherence Error Rate (C002)
    active → resolved
    Path: Error Rate 8.3×10⁻⁸ (F006) —[ENABLES]→ Coherence Error Rate
 
@@ -83,72 +89,98 @@ Result: 3 new atoms extracted, 6 relationships added, 3 impacts detected.
 ```
 
 **Narration:**
-> "Three impacts, each with a full evidence path. The MedQuantum project — abandoned for
-> two years — is now feasible. The error rate constraint is resolved. And a core assumption
-> from 2022 is flagged as contradicted. One constraint remains: FDA Class II approval."
+> "Three impacts, each with a full typed evidence path from the Relate graph.
+> The MedQuantum project moves from infeasible to **partially** feasible —
+> two constraints remain: FDA certification and error rates.
+> The system does not claim the project is globally feasible. It shows what changed
+> and what still needs to be resolved."
 
 ---
 
-### [1:05–1:15] — LLM narrative
+### [1:05–1:15] — LLM narrative (optional)
 
-**Action:** Click **"Generate Full Narrative"**.
-
-**Screen:** A concise markdown synthesis appears, grounded in the graph evidence.
+**Screen:** Impact Synthesis section shows Claude's narrative.
 
 **Narration:**
-> "Claude synthesises a plain-language briefing — but only after the graph finds the paths.
-> The narrative can't hallucinate connections that aren't in the graph."
+> "Claude synthesises a plain-language briefing from the graph-found paths.
+> The paths are deterministic — the narrative is a summary aid, not an authoritative
+> claim. Errors in atom extraction or path interpretation are possible."
 
 ---
 
 ### [1:15–1:30] — Validation
 
-**Action:** Click **🧪 Validation** tab → **"Run All Tests"**.
+**Action:** Click 🧪 **Validation** tab → **Run Tests**.
 
-**Screen:** 17 green checkmarks. Table appears:
+**Screen:** 23 green checkmarks. Keyword baseline table:
 
-| Search method | Can find MedQuantum? | Evidence |
-|---------------|----------------------|----------|
-| Text search   | ❌ No                | No shared keywords |
-| Graph (3-hop) | ✅ Yes               | NV Centers → C001 → P001 |
+| Method | Finds MedQuantum? | Evidence |
+|--------|-------------------|----------|
+| Keyword baseline | ❌ No token overlap | — |
+| Graph (2-hop) | ✅ F005→C001→P001 | Full typed path |
 
 **Narration:**
-> "17 tests pass. The last row is the core argument: text search cannot find the project,
-> because 'diamond NV centers' and 'MedQuantum' share no keywords.
-> Only the graph knows they're connected. That's what Relate enables."
+> "23 tests pass. The comparison shows what keyword search cannot do: 'diamond NV centres'
+> and 'MedQuantum' share no tokens. Only the graph knows they're connected.
+> Note: this is a keyword baseline, not a comparison against semantic or vector search.
+> The graph advantage is typed, hop-by-hop evidence — not just retrieval coverage."
 
 ---
 
-### [1:30] — End card
+### [1:30] — End
 
-**Screen:** Graph tab with gold starred new nodes, green changed nodes, red remaining constraint.
+**Screen:** Knowledge Graph tab with gold-starred new nodes, green status-changed nodes,
+red remaining constraint (FDA).
 
 **Narration:**
-> "LifeWeave Research Mode: a knowledge graph that finds the impact of every new discovery,
-> across domains, across time — powered by Relate."
+> "LifeWeave Research Mode: a knowledge graph that finds the structural impact of every
+> new discovery — across domains, across time — powered by Relate."
 
 ---
 
 ## Key Talking Points for Judges
 
-1. **Relate is the engine, not a store.** Variable-length Cypher `[*1..3]` with `nodes(p)` / `relationships(p)` does the traversal. No vector search, no fuzzy matching.
+1. **Relate is the engine.** Variable-length Cypher `[*1..3]` with `nodes(p)` /
+   `relationships(p)` performs the traversal. No vector search, no fuzzy matching.
 
-2. **Zero hallucination on path finding.** LLM runs twice: atom extraction + narrative. Everything in between is deterministic Cypher.
+2. **Deterministic path finding.** Once the graph is built, traversal results are
+   reproducible. The LLM runs only for extraction (before graph write) and narrative
+   synthesis (after graph read). It does not influence which paths are found.
 
-3. **Inspectable evidence.** Every impact card shows the exact relationship chain that produced it. Judges can verify any claim by reading the graph.
+3. **Partial vs global feasibility.** `partially-feasible` = at least one modeled
+   constraint is addressed but others remain. `feasible` (confidence 0.82) = no
+   modeled constraint remains — still does not prove global feasibility.
 
-4. **Idempotent ingestion.** Ingest the same paper twice — the graph state doesn't change. Tested in T5.
+4. **Inspectable evidence.** Every impact card shows the exact relationship chain.
+   Judges can verify any claim by reading the graph directly.
 
-5. **Text search comparison.** The benchmark tab shows the case text search can never make: a 3-hop cross-domain connection with zero lexical overlap.
+5. **is_inferred flag.** Dashed edges indicate LLM-inferred relationships.
+   Solid edges are explicitly stated in a source document. Test T12 verifies the flag.
+
+6. **Synthetic data.** The entire quantum imaging scenario — including "Nature Physics 2026,"
+   the error rates, the lab names, and "Dr Sarah Chen" — is entirely fictional.
+
+7. **Keyword baseline, not RAG.** The comparison table uses exact token matching. A
+   semantic/vector baseline might partially close the gap — but would still lack
+   typed, hop-by-hop evidence paths.
 
 ---
 
 ## Fallback (if Streamlit is unavailable)
 
-Run from terminal:
-
 ```bash
-python3 demo_researcher.py
-```
+python3 -c "
+import sys; sys.path.insert(0, '.')
+import demo_researcher as demo
+import impact_engine as ie
 
-This seeds the graph, ingests the new discovery, and prints all impacts to stdout without any UI.
+demo.seed_research_graph()
+discovery = demo.ingest_new_discovery()
+impacts = ie.analyze_impact(discovery['new_katom_ids'])
+for r in impacts:
+    print(r.impact_type, r.affected_name, '->', r.after_status)
+    print(' Path:', r.path_string())
+    if r.remaining_constraints:
+        print(' Remaining:', r.remaining_constraints)
+"
+```
