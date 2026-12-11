@@ -26,9 +26,11 @@ from __future__ import annotations
 from pathlib import Path
 from datetime import datetime
 from typing import Optional
+import threading
 
 _DB_FILE = str(Path(__file__).parent / "lifeweave_research.rl")
 _conn = None
+_conn_thread_id: Optional[int] = None  # thread that owns _conn
 
 REL_TYPES = frozenset(
     {"BLOCKS", "ENABLES", "CONTRADICTS", "DEPENDS_ON", "RELATED_TO", "SUPERSEDES"}
@@ -40,12 +42,26 @@ KATOM_STATUSES = frozenset({"active", "dormant", "resolved", "infeasible", "feas
 # ── Connection ────────────────────────────────────────────────────────────────
 
 def get_conn():
-    global _conn
+    global _conn, _conn_thread_id
+    current_tid = threading.get_ident()
+
     if _conn is not None:
-        return _conn
+        if _conn_thread_id == current_tid:
+            return _conn  # same thread — reuse
+        # Different thread (e.g. new Streamlit session after browser refresh).
+        # Relate connections are thread-affine; close the old one to release
+        # the exclusive file lock before connecting on this thread.
+        try:
+            _conn.close()
+        except Exception:
+            pass
+        _conn = None
+        _conn_thread_id = None
+
     try:
         import relate as _r
         _conn = _r.connect(_DB_FILE)
+        _conn_thread_id = current_tid
         _init_schema(_conn)
         return _conn
     except Exception:

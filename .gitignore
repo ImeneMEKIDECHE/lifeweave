@@ -14,8 +14,8 @@ __pycache__/
 venv/
 *.egg-info/
 
-# Streamlit cache
-.streamlit/
+# Streamlit cache (but keep config.toml)
+.streamlit/*.cache
 
 # macOS
 .DS_Store
@@ -31,5 +31,6 @@ lib/
 lifeweave_memory.rl
 # Catch-all for any other .rl files created locally
 *.rl
-# Exception: synthetic hackathon demo store is committed intentionally
+# Exception: synthetic hackathon demo stores are committed intentionally
 !lifeweave_research.rl
+!lifeweave_nora.rl
