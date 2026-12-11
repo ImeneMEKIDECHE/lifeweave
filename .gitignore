@@ -26,5 +26,10 @@ venv/
 .vscode/
 lib/
 
-# Relate local DB
+# Relate DB files
+# Personal app DB (private data) — never commit
+lifeweave_memory.rl
+# Catch-all for any other .rl files created locally
 *.rl
+# Exception: synthetic hackathon demo store is committed intentionally
+!lifeweave_research.rl

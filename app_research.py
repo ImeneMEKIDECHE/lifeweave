@@ -597,18 +597,24 @@ def tab_impact():
                 unsafe_allow_html=True,
             )
 
-    # LLM narrative synthesis
-    if new_src and "narrative_cache" not in st.session_state:
-        with st.spinner("Synthesising impact narrative…"):
-            st.session_state["narrative_cache"] = llm_r.synthesise_impact_narrative(
-                impacts, new_src
-            )
-
-    if "narrative_cache" in st.session_state:
-        st.divider()
-        st.markdown('<p class="section-title">Impact Synthesis (Claude)</p>',
-                    unsafe_allow_html=True)
+    # LLM narrative synthesis — opt-in so the demo runs without an API key.
+    # The graph impact cards above are fully deterministic and require no API key.
+    st.divider()
+    st.markdown('<p class="section-title">Impact Narrative (Claude — optional)</p>',
+                unsafe_allow_html=True)
+    has_key = bool(os.getenv("ANTHROPIC_API_KEY", ""))
+    if not has_key:
+        st.caption("ℹ️ Set ANTHROPIC_API_KEY to enable LLM narrative synthesis. "
+                   "All impact cards above are computed without it.")
+    elif "narrative_cache" in st.session_state:
         st.markdown(st.session_state["narrative_cache"])
+    elif new_src:
+        if st.button("Generate Narrative", key="gen_narrative"):
+            with st.spinner("Synthesising impact narrative (Claude)…"):
+                st.session_state["narrative_cache"] = llm_r.synthesise_impact_narrative(
+                    impacts, new_src
+                )
+            st.rerun()
 
     # Detailed impact cards
     st.divider()

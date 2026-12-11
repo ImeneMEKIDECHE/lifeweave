@@ -78,7 +78,7 @@ Result: 3 new atoms, 6 relationships, impacts detected.
 ⚡ FEASIBILITY_CHANGE  ·  MedQuantum Project (P001)
    infeasible → partially-feasible  ·  confidence 65%
    Path: NV Centers (F005) —[ENABLES]→ Cryogenic Cooling (C001) —[BLOCKS]→ MedQuantum
-   Remaining unresolved: Quantum Error Rate, FDA Class III Certification
+   Remaining (at analysis time): Quantum Error Rate, FDA Class III Certification
 
 ✅ CONSTRAINT_RESOLVED  ·  Coherence Error Rate (C002)
    active → resolved
@@ -88,12 +88,18 @@ Result: 3 new atoms, 6 relationships, impacts detected.
    Path: NV Centers (F005) —[CONTRADICTS]→ Cryogenic Requirement Absolute
 ```
 
+> **Note on C002 (Quantum Error Rate):** The FEASIBILITY_CHANGE card for P001 lists C002
+> as remaining because analysis runs on all three new atoms before status updates are
+> applied. C002 is simultaneously resolved by F006 (shown as CONSTRAINT_RESOLVED above).
+> After all impacts are applied, only **FDA Class III certification (C003) remains
+> unresolved** for P001.
+
 **Narration:**
 > "Three impacts, each with a full typed evidence path from the Relate graph.
-> The MedQuantum project moves from infeasible to **partially** feasible —
-> two constraints remain: FDA certification and error rates.
-> The system does not claim the project is globally feasible. It shows what changed
-> and what still needs to be resolved."
+> F005 addresses the cryogenic constraint. F006 separately resolves the error rate
+> constraint. After both are applied, MedQuantum moves from infeasible toward feasibility
+> — but only partially. FDA Class III certification takes 3–5 years regardless of
+> hardware readiness. The system does not claim global feasibility."
 
 ---
 
@@ -103,8 +109,8 @@ Result: 3 new atoms, 6 relationships, impacts detected.
 
 **Narration:**
 > "Claude synthesises a plain-language briefing from the graph-found paths.
-> The paths are deterministic — the narrative is a summary aid, not an authoritative
-> claim. Errors in atom extraction or path interpretation are possible."
+> This step requires an API key — the graph cards above do not.
+> The narrative is a summary aid, not authoritative. Atom extraction errors are possible."
 
 ---
 

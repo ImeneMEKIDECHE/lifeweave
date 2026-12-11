@@ -16,7 +16,58 @@ LifeWeave Research Mode is a graph-powered discovery impact engine built on **Re
 
 **The signature demonstration:** a quantum medical imaging project abandoned in 2024 as *infeasible* is detected as *partially feasible* after a 2026 paper on room-temperature quantum coherence is ingested — via a 2-hop graph path with full evidence provenance. One constraint (FDA certification) remains unresolved, so the system correctly reports *partially-feasible*, not *feasible*.
 
-### Research Mode — Quick Start
+### Use case
+
+A researcher receives a new discovery document. The question: **what does this change?**
+Which previously blocked projects become potentially feasible? Which prior assumptions are
+now contradicted? Which dormant resources become relevant?
+
+LifeWeave Research Mode answers that question by traversing the knowledge graph — not by
+asking an LLM to guess.
+
+### How it uses Relate
+
+**Mode:** single-file embedded graph (Relate's default mode — no server, no network).
+
+**Why this mode:** the application runs entirely locally, with no external infrastructure.
+One Python process connects to one `.rl` file on disk. Judges can clone the repository
+and run the demo without any database server or cloud credentials.
+
+**What the graph models:**
+
+| Node label | Description |
+|-----------|-------------|
+| `KAtom` | A discrete knowledge unit. Type is one of: `Fact`, `Idea`, `Project`, `Constraint`, `Decision`, `Resource`. Carries: `status`, `domain`, `confidence`, `is_inferred`. |
+| `Source` | A raw source document that produced knowledge atoms. |
+
+| Relationship | Direction | Meaning |
+|-------------|-----------|---------|
+| `BLOCKS` | `KAtom → KAtom` | A prevents B from progressing |
+| `ENABLES` | `KAtom → KAtom` | A resolves or unlocks B |
+| `CONTRADICTS` | `KAtom → KAtom` | A is factually inconsistent with B |
+| `DEPENDS_ON` | `KAtom → KAtom` | A requires B |
+| `RELATED_TO` | `KAtom → KAtom` | Semantic connection (weak/inferred) |
+| `SUPERSEDES` | `KAtom → KAtom` | A replaces B |
+| `MENTIONS` | `Source → KAtom` | Provenance: source produced this atom |
+
+**Core Cypher pattern** (multi-hop feasibility traversal):
+```cypher
+MATCH p=(a:KAtom {id: $id})-[*1..3]->(b:KAtom)
+RETURN nodes(p) AS ns, relationships(p) AS rs,
+       b.id AS end_id, b.status AS end_status
+```
+
+**Where the data lives:**
+
+The file `lifeweave_research.rl` in the repository root is the persistent Relate store.
+It is committed in the pre-discovery state (14 synthetic knowledge atoms, 5 sources).
+The app reads from and writes to this file at runtime.
+Personal data lives in a separate `lifeweave_memory.rl` (excluded from the repository by `.gitignore`).
+
+### Research Mode — Setup and run
+
+> **No Anthropic API key required** to run the demo and inspect the graph.
+> An API key enables the optional LLM narrative summary and custom text ingestion only.
 
 ```bash
 git clone https://github.com/ImeneMEKIDECHE/lifeweave.git
@@ -24,17 +75,25 @@ cd lifeweave
 git checkout hackathon
 pip install -r requirements.txt    # includes relate-db==1.6.0
 
-export ANTHROPIC_API_KEY="sk-ant-..."
+# Run Research Mode (no API key needed for core demo)
+streamlit run app_research.py --server.port 8502
 
-# Run Research Mode (port 8502, separate from personal app)
+# Optional: enable LLM narrative synthesis
+export ANTHROPIC_API_KEY="sk-ant-..."
 streamlit run app_research.py --server.port 8502
 
 # Public demo mode (disables mutations and LLM-based custom ingestion)
 RESEARCH_MODE_PUBLIC=1 streamlit run app_research.py --server.port 8502
 
-# Run all 23 tests
+# Run all 23 tests (no API key needed)
 python3 -m pytest tests/test_impact.py -v
 ```
+
+**Demo sequence (no API key):**
+1. App loads — persistent store already seeded (14 atoms, MedQuantum = infeasible)
+2. ⚡ Ingest Discovery → Load Demo Discovery → Extract & Analyse Impact
+3. 📊 Impact Analysis → see FEASIBILITY_CHANGE, CONSTRAINT_RESOLVED, CONTRADICTION cards
+4. 🧪 Validation → Run Tests → 23 pass
 
 > **All data in the Research Mode demo is entirely synthetic.** All organisations,
 > people, numerical findings, and projects are fictional.
@@ -43,6 +102,7 @@ python3 -m pytest tests/test_impact.py -v
 
 | File | Role |
 |------|------|
+| `lifeweave_research.rl` | **Persistent Relate store** — committed, pre-seeded, synthetic |
 | `relate_graph.py` | Relate engine: KAtom/Source nodes, multi-hop Cypher traversal |
 | `impact_engine.py` | Deterministic impact classifier (no LLM for path finding) |
 | `demo_researcher.py` | Reproducible synthetic quantum imaging scenario |
