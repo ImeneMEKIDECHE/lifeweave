@@ -8,7 +8,7 @@
 
 ## 🏆 Hackathon Entry — LifeWeave Research Mode
 
-**Branch:** `hackathon` | **Submission:** Relate by Neo4j Hackathon, December 2026
+**Submission:** Relate by Neo4j Hackathon, December 2026
 
 ### What it does
 
@@ -72,7 +72,6 @@ Personal data lives in a separate `lifeweave_memory.rl` (excluded from the repos
 ```bash
 git clone https://github.com/ImeneMEKIDECHE/lifeweave.git
 cd lifeweave
-git checkout hackathon
 pip install -r requirements.txt    # includes relate-db==1.6.0
 
 # Run Research Mode (no API key needed for core demo)
