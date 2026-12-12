@@ -45,7 +45,11 @@ A successful weave atomically publishes a separate Relate file under `.atlas-dat
 
 Graph access is serialized in one process. This supports a small demo audience. There is no login, high-availability setup, migration service or built-in traffic throttling. Use a single replica, persistent disk and host-level request limits. Ephemeral storage loses session progress on replacement. The seed remains available in the release.
 
-## Public hosting after approval
+## Public hosting
+
+[Try the deployed atlas](https://lifeweave-atlas.onrender.com/). Render built the Dockerfile from commit `487780c` on the public `hackathon` branch. The verified service uses one free instance, no API key and the /health path. The image includes the seed. Per-session working copies live on [ephemeral storage](https://render.com/docs/free) and disappear on sleep, restart or redeploy. The service may need about one minute to start after 15 minutes of inactivity. Open the demo before recording.
+
+### Hosting with durable session storage
 
 The simplest option is a single Python web service with CPython 3.14, managed HTTPS and a writable persistent disk mounted at /data. Set ATLAS_DATA=/data, ATLAS_SECURE=1 and ATLAS_HOST=0.0.0.0. Use the host’s PORT or 8504. Set the health path to /health. Disable automatic scaling. Use a dedicated hostname and serve at the domain root. No app secrets are needed.
 
@@ -69,7 +73,7 @@ docker run -d --name lifeweave-atlas --restart unless-stopped -p 127.0.0.1:8505:
 curl -fsS http://127.0.0.1:8505/health
 ```
 
-For local HTTP-only container testing add `-e ATLAS_SECURE=0` before the image name. Keep secure cookies enabled on public HTTPS. The Dockerfile checks the seed at build time. The image has not been built on the development Mac. Linux x86-64 wheel availability was checked separately.
+For local HTTP-only container testing add `-e ATLAS_SECURE=0` before the image name. Keep secure cookies enabled on public HTTPS. The Dockerfile checks the seed at build time. The hosted Docker build and HTTPS walkthrough were verified on Render. Linux x86-64 wheel availability was checked separately.
 
 Before publishing the URL, repeat the walkthrough over HTTPS, open a second browser profile to check the untouched starting state, restart the service with its disk attached, and confirm the first profile still sees its discovery. Confirm replay leaves the second session intact. A successful health response alone does not validate the UI.
 

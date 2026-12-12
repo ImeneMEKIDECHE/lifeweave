@@ -9,6 +9,12 @@ deterministic multi-hop traversal.
 
 ---
 
+## [Open the live atlas](https://lifeweave-atlas.onrender.com/)
+
+No signup or credentials required. Open Nora’s latest note and choose **Weave into the atlas**. Follow the voice idea back to 2022, then explore what would change if Nora had more time.
+
+The [free Render service](https://render.com/docs/free) can take about a minute to wake after 15 minutes idle. The [Relate seed](fixtures/nora-atlas.rl) ships with every build. Public session progress can reset when the service sleeps, restarts or redeploys. The local version keeps session files across restarts.
+
 ## Run the submission atlas
 
 Use CPython 3.14 in the repository root. No API credentials are required.
