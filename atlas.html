@@ -41,10 +41,10 @@ summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size
 <radialGradient id="halo"><stop stop-color="#fbb985" stop-opacity=".24"/><stop offset="1" stop-color="#fac090" stop-opacity="0"/></radialGradient>
 </defs><rect width="100%" height="100%" filter="url(#grain)" opacity=".055" pointer-events="none"/>
 <g id="world"><g id="sky"></g><g id="lines"></g><g id="flowers"></g></g></svg>
-<header><div class="brand row"><svg width="35" height="37" id="mark" viewBox="-20 -20 40 40"></svg>LifeWeave</div><div class="row"><span class="tag">Nora · Fictional archive</span><button onclick="evidence()">Graph evidence ↗</button></div></header>
+<header><div class="brand row"><svg width="35" height="37" id="mark" viewBox="-20 -20 40 40"></svg>LifeWeave</div><div class="row"><span class="tag">Nora · Fictional archive</span><button id="newEntry" hidden onclick="compose()">Weave something new</button><button onclick="evidence()">Graph evidence ↗</button></div></header>
 <div id="intro"><small>Personal atlas &nbsp; / &nbsp; 2022 – 2026</small><h1>Nora’s <i>atlas</i></h1><p>Follow a thread to its origin.<br> Select a bloom to explore an ambition.</p></div>
 <footer><div class="legend"><span style="--c:#f4ae81">Ambition</span><span style="--c:#88c9ac">Resource</span><span style="--c:#d2af66">Obstacle</span><span style="--c:#a6bfe4">Belief or choice</span></div>
-<div class="tools"><button aria-label="Zoom out" onclick="zoom(.82)">−</button><button aria-label="Fit atlas" onclick="fit()">⌖</button><button aria-label="Zoom in" onclick="zoom(1.22)">+</button></div></footer>
+<div class="tools"><button aria-label="Zoom out" onclick="zoom(.82)">−</button><button aria-label="Fit atlas" onclick="fit();if(mobile)zoom(base/scale)">⌖</button><button aria-label="Zoom in" onclick="zoom(1.22)">+</button></div></footer>
 <button class="row" id="invite"></button><aside id="panel"></aside>
 <script>
 const $=id=>document.getElementById(id), panel=$('panel'),map=$('map'),invite=$('invite')
@@ -62,14 +62,15 @@ $('sky').innerHTML=repeat(1300,i=>'<circle cx="'+(rand()*1800-300)+'" cy="'+(ran
 function transform(){$('world').setAttribute('transform','translate('+x+' '+y+') scale('+scale+')')}
 function fit(){
  mobile=innerWidth<650
- $('intro').style.visibility=panel.innerHTML?"hidden":"visible";let w=innerWidth-(panel.innerHTML&&!mobile?410:0)
- base=Math.min(w/1260,(innerHeight-190)/555)
- scale=mobile?.73:base
- x=w/2-630*scale;y=innerHeight/2-363*scale+(mobile?35:0)
+ $('intro').style.visibility=panel.innerHTML?"hidden":"visible";let w=innerWidth-(panel.innerHTML&&!mobile?panel.offsetWidth:0)
+ let height=data?.live?835:555
+ base=Math.max(.15,Math.min(w/1260,(innerHeight-190)/height))
+ scale=mobile?Math.min(.73,Math.max(.25,(innerHeight-300)/555)):base
+ x=w/2-630*scale;y=innerHeight/2-(data?.live?481:363)*scale+(mobile?35:0)
  transform()
 }
-function zoom(f,a=innerWidth/2,b=innerHeight/2){
- let s=Math.max(.27,Math.min(3,scale*f));x=a+(x-a)*s/scale;y=b+(y-b)*s/scale;scale=s;transform()
+function zoom(f,a=(innerWidth-(panel.innerHTML&&!mobile?panel.offsetWidth:0))/2,b=innerHeight/2){
+ let s=Math.max(Math.min(.27,base),Math.min(3,scale*f));x=a+(x-a)*s/scale;y=b+(y-b)*s/scale;scale=s;transform()
 }
 map.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.001),e.clientX,e.clientY)}
 map.onpointerdown=e=>{drag=[e.clientX-x,e.clientY-y,e.clientX,e.clientY];map.style.cursor='grabbing'}
@@ -100,7 +101,7 @@ function draw(animate=false){
  }).join('')
  $('flowers').innerHTML=Object.values(data.nodes).map(k=>{
  let [u,v,label]=positions[k.id],major=isGoal(k),r=major?k.status==='feasible'?98:82:48
- return '<g class="node '+(major?'major':'')+'" role="button" aria-label="'+k.name+'" tabindex="0" data-id="'+k.id+'" transform="translate('+u+' '+v+')" opacity="'+(!focusId||near.has(k.id)?1:.25)+'"><g style="'+(animate&&(change(k.id)||k.source_id===data.note.id)?'animation:grow .85s '+(major?1.45:change(k.id)?.72:0)+'s both':'')+'"><circle r="'+(r-12)+'" fill="transparent"/>'+symbol(k,major)+label.split('|').map((t,i)=>'<text text-anchor="middle" y="'+(r+i*(major?22:17))+'">'+t+'</text>').join('')+'</g></g>'
+ return '<g class="node '+(major?'major':'')+'" role="button" aria-label="'+k.name+'" tabindex="0" data-id="'+k.id+'" transform="translate('+u+' '+v+')" opacity="'+(!focusId||near.has(k.id)?1:.25)+'"><g style="'+(animate&&(change(k.id)||k.source_id===(data.live?.source||data.note.id))?'animation:grow .85s '+(major?1.45:change(k.id)?.72:0)+'s both':'')+'"><circle r="'+(r-12)+'" fill="transparent"/>'+symbol(k,major)+label.split('|').map((t,i)=>'<text text-anchor="middle" y="'+(r+i*(major?22:17))+'">'+t+'</text>').join('')+'</g></g>'
  }).join('')
  document.querySelectorAll('.node').forEach(g=>{
  g.onclick=e=>{if(!moved)inspect(g.dataset.id)}
@@ -124,7 +125,7 @@ function note(){
 function results(){
  trail=[]
  show('What changed?',goals().map(r=>link(r.affected_id,r.after_status==='feasible'?'No recorded blockers remain':'Reopened · still constrained')).join('')+
- tag('Explore a possible future')+shared()+tag('Assumptions to revisit')+data.changes.filter(r=>r.impact_type==='CONTRADICTION').map(r=>link(r.affected_id,'Challenged')).join('')+'<button class="cta" onclick="loadGraph(\'reset\',this)">Replay from before the note</button>')
+ (shared()?tag('Explore a possible future')+shared():'')+tag('Assumptions to revisit')+data.changes.filter(r=>r.impact_type==='CONTRADICTION').map(r=>link(r.affected_id,'Challenged')).join('')+'<button class="cta" onclick="loadGraph(\'reset\',this)">Replay from before the note</button>')
 }
 function blocked(id){return data.edges.filter(e=>e.rel_type==='BLOCKS'&&e.to_id===id&&data.nodes[e.from_id].status==='active').map(e=>e.from_id)}
 function shared(){
@@ -142,18 +143,78 @@ function inspect(id,returning=false){
  if(!returning)trail.push(preview?()=>future(preview):focusId)
  let k=data.nodes[id],r=change(id),s=k.source,bs=blocked(id)
  let assessment=r?.after_status==='feasible'?'No recorded blockers':r?.after_status==='partially-feasible'?'Partially feasible':r?.after_status==='potentially-obsolete'?'Challenged':k.status
- let trace=r?tag('Before the note · '+r.before_status)+link(r.trigger_id,'New evidence')+r.path_steps.map(p=>'<p>'+(p.rel==='BLOCKS'&&data.nodes[p.from_id].status==='resolved'?'<i>Previous obstacle</i> · ':'')+data.edges.find(e=>e.from_id===p.from_id&&e.to_id===p.to_id&&e.rel_type===p.rel).description+'</p>'+(p.to_id!==id?link(p.to_id,'On this path'):'')).join(''):''
- show(k.name,tag(k.type+' · '+assessment)+(trace||'')+(isGoal(k)?tag('Remaining obstacles')+(bs.map(b=>link(b)).join('')||'<p>No blockers remain in the recorded graph. Real-world feasibility still needs testing.</p>'):'')+(bs.some(b=>data.nodes[b].domain==='partnerships')&&edges(id).some(e=>e.rel_type==='ENABLES'&&data.nodes[e.from_id].domain==='network')?'<p>A contact can make an introduction. A formal partnership still needs confirmation.</p>':'')+(r?tag('Original record · '+s.date.slice(0,4)):'')+'<p>'+k.content+'</p><details><summary>Read the source · '+s.date+'</summary>'+tag(s.title)+'<blockquote>“'+s.content+'”</blockquote></details>'+tag('Connected threads')+edges(id).map(e=>link(e.from_id===id?e.to_id:e.from_id,(e.from_id===id?'→ ':'← ')+(e.rel_type==='ENABLES'&&e.to_type==='Constraint'?'addresses':e.rel_type.replace('_',' '))+(e.rel_type==='BLOCKS'&&data.nodes[e.from_id].status==='resolved'?' · historical':''))).join('')+(data.changes.length?'<button class="cta" onclick="results()">Explore all changes</button>':''),id,()=>{let prev=trail.pop();if(typeof prev==='function')prev();else if(prev)inspect(prev,true);else if(data.changes.length)results();else closePanel()})
+ let trace=r?tag('Before the note · '+r.before_status)+link(r.trigger_id,'New evidence')+r.path_steps.map(p=>'<p>'+(p.rel==='BLOCKS'&&data.nodes[p.from_id].status==='resolved'?'<i>Resolved obstacle, as recorded then</i> · ':'')+data.edges.find(e=>e.from_id===p.from_id&&e.to_id===p.to_id&&e.rel_type===p.rel).description+'</p>'+(p.to_id!==id?link(p.to_id,'On this path'):'')).join(''):''
+ show(k.name,tag(k.type+' · '+assessment)+(trace||'')+(isGoal(k)?tag('Remaining obstacles')+(bs.map(b=>link(b)).join('')||'<p>No blockers remain in the recorded graph. Real-world feasibility still needs testing.</p>'):'')+(bs.some(b=>data.nodes[b].domain==='partnerships')&&edges(id).some(e=>e.rel_type==='ENABLES'&&data.nodes[e.from_id].domain==='network')?'<p>A contact can make an introduction. A formal partnership still needs confirmation.</p>':'')+(r||k.domain==='partnerships'?tag('Original record · '+s.date.slice(0,4)):'')+'<p>'+k.content+'</p><details><summary>Read the source · '+s.date+'</summary>'+tag(s.title)+'<blockquote>“'+s.content+'”</blockquote></details>'+tag('Connected threads')+edges(id).map(e=>link(e.from_id===id?e.to_id:e.from_id,(e.from_id===id?'→ ':'← ')+(e.rel_type==='ENABLES'&&e.to_type==='Constraint'?'addresses':e.rel_type.replace('_',' '))+(e.rel_type==='BLOCKS'&&data.nodes[e.from_id].status==='resolved'?' · historical':''))).join('')+(data.changes.length?'<button class="cta" onclick="results()">Explore all changes</button>':''),id,()=>{let prev=trail.pop();if(typeof prev==='function')prev();else if(prev)inspect(prev,true);else if(data.changes.length)results();else closePanel()})
 }
 function evidence(){
- show('Graph evidence','<p>Relate · nora-atlas.rl · per-session copies</p><p>Curated Nora sources connect to knowledge atoms through MENTIONS. impact_engine.py follows typed paths up to three hops. AtlasEvent preserves the original analysis. Future previews exclude one blocker from active BLOCKS edges.</p>'+['changes','edges','nodes','previews'].map(key=>'<details><summary>'+key.toUpperCase()+' · '+Object.keys(data[key]).length+'</summary><pre>'+JSON.stringify(data[key],null,2).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</pre></details>').join(''))
+ show('Graph evidence','<p>Relate · nora-atlas.rl · per-session copies</p><p>Curated Nora sources connect to knowledge atoms through MENTIONS. impact_engine.py follows typed paths up to three hops. AtlasEvent preserves the original analysis. Future previews exclude one blocker from active BLOCKS edges.</p>'+['changes','edges','nodes','previews','original'].map(key=>'<details><summary>'+key.toUpperCase()+' · '+Object.keys(data[key]).length+'</summary><pre>'+JSON.stringify(data[key],null,2)+'</pre></details>').join(''))
 }
+function escapeText(s){
+ return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
+}
+async function payload(response){
+ return JSON.parse(await response.text(),(key,value)=>typeof value==='string'?escapeText(value):value)
+}
+function arrange(){
+ $('newEntry').hidden=!data.enabled&&!data.live
+ $('newEntry').textContent='Weave something new'
+ if(!data.live)return
+ $('newEntry').textContent='New threads'
+ const ids=data.live.ids
+ ids.forEach((id,i)=>{
+   let name=data.nodes[id].name, split=name.lastIndexOf(' ',23)
+   let label=name.length>24&&split>0?name.slice(0,split)+'|'+name.slice(split+1,split+25)+(name.length>split+25?'…':''):name.slice(0,24)+(name.length>24?'…':'')
+   positions[id]=[630+(i-(ids.length-1)/2)*295,745,label]
+ })
+}
+function compose(){
+ if(data.live)return liveResults()
+ if(!data.changes.length)return show('Weave something new','<p>First weave Nora’s December journal. Then add one new entry to explore what changes next.</p><button class="cta" onclick="note()">Open Nora’s latest note →</button>')
+ show('Weave something new','<p>Describe something that changed. Claude will receive this text and Nora’s fictional context. This uses the local server’s paid API key. Use fictional details only.</p><textarea id="journal" aria-label="New journal entry" maxlength="2500" placeholder="What changed today?" style="width:100%;height:180px;padding:14px;background:#082124;border:1px solid #76968d;color:inherit;font:17px/1.5 Georgia"></textarea><p id="feedback" role="status"></p><button class="cta" onclick="submitEntry(this)">Preview connections →</button>')
+ $('journal').focus()
+}
+async function submitEntry(btn,receipt){
+ let text=$('journal')?.value.trim()
+ if(!receipt&&!text){$('feedback').textContent='Write an entry first.';return}
+ btn.disabled=true
+ let feedback=$('feedback')
+ feedback.textContent=receipt?'Tracing changes in Relate…':'Reading the entry with Claude…'
+ try{
+  let res=await fetch(receipt?'/confirm':'/preview',{method:'POST',headers:{'X-Atlas':'1','Content-Type':'application/json'},body:JSON.stringify(receipt?{receipt,resolved:Array.from(panel.querySelectorAll('input:checked'),el=>Number(el.value))}:{text})})
+  let value=await payload(res)
+  if(!res.ok){feedback.textContent=value.error;btn.disabled=false;return}
+  if(receipt){
+   data=value;arrange();closePanel();draw(true)
+   setTimeout(()=>{if(!panel.innerHTML&&data.live)liveResults()},2600)
+   return
+  }
+  if(!feedback.isConnected)return
+  let {plan}=value, names={...data.nodes}
+  for(let k of plan.atoms)names[k.id]=k
+  show('Review the threads',tag('Proposed knowledge')+plan.atoms.map(k=>'<p><i>'+k.name+'</i> · '+k.type+(k.is_inferred?' · inferred':'')+'<br>'+k.content+'</p>').join('')+
+   plan.reused.map(id=>'<p>Reuse · '+names[id].name+'</p>').join('')+
+   tag('Proposed connections')+(plan.edges.map((e,i)=>{
+    const target=data.nodes[e.to_id]
+    const review=target?.type==='Constraint'&&target.status==='active'&&['ENABLES','RELATED_TO'].includes(e.rel_type)
+    return '<p>'+names[e.from_id].name+' <i>'+(review?'connects to':e.rel_type.replace('_',' '))+' →</i> '+names[e.to_id].name+'<br>'+e.description+(review?'<br><label><input type="checkbox" value="'+i+'" '+(e.rel_type==='ENABLES'?'checked':'')+'> This removes the obstacle. Leave unchecked to link only.</label>':'')+'</p>'
+   }).join('')||'<p>No connections proposed.</p>')+
+   '<p>Review carefully. Confirming saves this entry in your local session. Replay clears it.</p><p id="feedback" role="status"></p><button class="cta" id="confirmEntry">Confirm and weave →</button>',null,()=>{compose();$('journal').value=text})
+  $('confirmEntry').onclick=e=>submitEntry(e.currentTarget,value.receipt)
+ }catch{feedback.textContent='Could not complete the request. Refresh to check the atlas.';btn.disabled=false}
+}
+function liveResults(){
+ let live=data.live
+ show('New threads',tag('Added to this atlas')+live.ids.map(id=>link(id,data.nodes[id].type)).join('')+
+ tag('Effects traced by Relate')+(live.changes.map(r=>link(r.affected_id,r.after_status)).join('')||'<p>No further impact was detected along the recorded paths.</p>')+
+ '<button class="cta" onclick="results()">Explore all changes</button><p>Replay restores the original atlas before adding another entry.</p>')
+}
+
 async function loadGraph(action='graph',btn){
  if(btn)btn.disabled=true
  try{
  let response=await fetch('/'+action,action==='graph'?{}:{method:'POST',headers:{'X-Atlas':'1'}})
  if(!response.ok)throw Error()
- data=await response.json();closePanel()
+ data=await payload(response);arrange();closePanel()
  if(action==='weave'){draw(true);setTimeout(()=>{if(!panel.innerHTML&&data.changes.length)results()},2900)}
  }catch{if(btn){btn.disabled=false;btn.innerText='Could not save · Retry';return}invite.innerText='Could not load atlas · Retry';invite.onclick=()=>loadGraph()}
 }

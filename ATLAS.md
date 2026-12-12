@@ -37,7 +37,7 @@ RETURN nodes(p) AS ns, relationships(p) AS rs
 
 `atlas.previews` groups active BLOCKS edges by the affected ambitions and excludes one shared blocker at a time in memory. This is a set difference over Relate results. It does not update the database, infer available hours, rank actions or model new cascading effects. No recorded blockers is a statement about graph coverage only.
 
-The note, relationships, dates, map coordinates and short map labels are curated. Results are computed on ingestion and saved for reload. There is no arbitrary text extraction in this atlas. The legacy extraction path in llm_research.py requires an external model and separate credentials. Do not feed real personal information to this fictional demo.
+The baseline note, relationships, dates, map coordinates and short map labels are curated. Results are computed on ingestion and saved for reload. The default public demo has no free-text extraction. See the optional local extension below. Do not feed real personal information to this fictional demo.
 
 ## Persistence and isolation
 
@@ -77,4 +77,23 @@ Before publishing the URL, repeat the walkthrough over HTTPS, open a second brow
 
 `tests/test_atlas.py` checks the fixture against the fictional records, validates each path and its provenance, deletes a barrier, changes a source title, introduces another shared blocker and resolves the original one in disposable copies. HTTP tests use temporary directories, independent cookie jars, six concurrent clients, expiry, repeated weave, replay, server restart and protected file checks. `tests/test_impact.py` exercises the shared impact engine including negative controls.
 
-The atlas branch includes the backend connection-lifecycle changes and their three callers from the local hackathon worktree. Compare the four files again before integration if that worktree advances. Never replace the original worktree or stage its live database. The legacy synthetic databases remain for Streamlit compatibility. Only fixtures/nora-atlas.rl is included in the Docker image. Runtime stores, credentials, local environments and private memory are excluded.
+The release includes the backend connection-lifecycle changes and their three callers from the local hackathon worktree. The legacy synthetic databases remain for Streamlit compatibility. Only fixtures/nora-atlas.rl is included in the Docker image. Runtime stores, credentials, local environments and private memory are excluded.
+
+## Optional local Claude intake
+
+The public release runs the complete credential-free Nora demonstration. An optional extension supports one additional free-text journal entry after the December discovery in each replay. It requires an Anthropic account with model access and may incur charges. Use fictional material. The preview sends the entry and Nora’s fictional context to Anthropic. Keep this mode on a trusted personal machine. Never proxy, tunnel or expose the live server.
+
+In the same virtual environment, configure ANTHROPIC_API_KEY in the server environment using a secret manager. Do not put the value in Git, a URL or the browser.
+
+```sh
+.venv/bin/python -m pip install -r requirements-live.txt
+ATLAS_LIVE=1 ATLAS_HOST=127.0.0.1 PORT=8506 ATLAS_DATA=.atlas-live .venv/bin/python atlas.py
+```
+
+Open [local intake](http://127.0.0.1:8506/). Weave the curated note, close the changes panel, then select **Weave something new**. Enter up to 2,500 characters. Preview the proposed atoms and relationships. Check whether each linked active obstacle is actually removed. An unchecked resolution is saved as RELATED_TO. Confirm once to write to a temporary copy and publish it to the same session. Open **New threads** for the effects. Replay deletes that session’s added knowledge. Use a separate browser profile or hostname when comparing two ports because cookies are host-scoped.
+
+The extension validates the key against the models endpoint on startup. A missing SDK, missing or rejected key, or unavailable endpoint leaves the standard demo running. Model access, credit or network errors during preview can still prevent extraction. Restart after correcting credentials. The public Docker image omits the extension, SDK and its configuration. The default application registers neither paid endpoint.
+
+The optional flow uses llm_research.extract_katoms with graph context. Output is probabilistic. Review it for errors before saving. Validation limits a proposal to four new atoms and six outgoing links, matches normalized names or existing IDs, rejects invalid endpoints/types and uses server-generated IDs. It does not merge semantic aliases reliably. Duplicate-only notes and malformed proposals can be rejected. Drafts are held in memory and valid for five minutes. Confirmed text is stored in the dedicated local session file subject to the same replay and expiry rules. Use no sensitive information.
+
+The additional analysis uses impact_engine.analyze_impact up to two hops and accepts direct ENABLES, direct CONTRADICTS and ENABLES followed by BLOCKS. Other connections may be visible without generating an impact. An additional journal entry may change a previous assessment. Graph evidence preserves the original December results separately. The live extension is a bounded demonstration, not a general-purpose document importer. Automated live contract tests use synthetic proposals. Real Claude access is optional and is never invoked by the test suite.

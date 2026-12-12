@@ -38,3 +38,5 @@ lifeweave_memory.rl
 # Atlas runtime stores are private. Only the generated fictional seed ships.
 .atlas-data/
 !fixtures/nora-atlas.rl
+
+.atlas-live/

@@ -22,6 +22,8 @@ python3.14 -m venv .venv
 
 Open [Nora’s atlas](http://127.0.0.1:8504/). Select an ambition, read its source, then weave in the latest journal entry. The entry is pre-mapped. Relate supplies the evidence paths used for discovery and the blocker data used for future previews.
 
+For an optional local-only **Weave something new** preview with Claude, see [live intake](ATLAS.md#optional-local-claude-intake). Paid extraction is disabled in the public demo.
+
 See [the atlas guide](ATLAS.md) for the walkthrough, persistent fixture, architecture, limits, deployment and verification. The remaining sections describe the earlier Streamlit editions. DEMO.md, STATUS.md and DEVPOST.md are historical material for those editions.
 
 ## Earlier Streamlit editions
