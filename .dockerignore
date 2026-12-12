@@ -1,0 +1,11 @@
+**
+!Dockerfile
+!requirements-atlas.txt
+!atlas.py
+!atlas.html
+!demo_nora.py
+!impact_engine.py
+!relate_graph.py
+!fixtures/
+fixtures/**
+!fixtures/nora-atlas.rl
