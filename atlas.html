@@ -78,8 +78,8 @@ let moved=false
 window.onpointerup=e=>{if(drag)moved=Math.hypot(e.clientX-drag[2],e.clientY-drag[3])>5;drag=null;map.style.cursor='grab'}
 window.onresize=fit
 function symbol(k,major){
- let live=k.status==='feasible',c=major?live?'#ffe9a8':'#ffb28b':k.type==='Resource'?'#9bdabc':k.type==='Constraint'?k.status==='resolved'?'#86bda6':'#dfba72':'#aac7ea'
- let r=major?live?72:56:24
+ let live=k.status==='feasible',partial=change(k.id)?.after_status==='partially-feasible',c=major?live?'#ffe9a8':partial?'#ffc18d':'#ffb28b':k.type==='Resource'?'#9bdabc':k.type==='Constraint'?k.status==='resolved'?'#86bda6':'#dfba72':'#aac7ea'
+ let r=major?live?72:partial?62:56:24
  let petals=major?repeat(3,j=>'<g transform="rotate('+j*11+') scale('+(1-j*.21)+')">'+repeat(13,i=>'<g transform="rotate('+360*i/13+')">'+repeat(6,t=>'<path d="M0 0 Q-'+(24-t*4)+' -35 0 -'+(r-t*2)+' Q'+(18-t*3)+' -25 0 0" fill="'+c+'" fill-opacity=".034" stroke-width=".66" stroke-opacity="'+(t?.38:.94)+'"/>')+'</g>')+'</g>'):
  k.type==='Constraint'?'<path d="M0 -15L12 0 0 15 -12 0Z" fill="#162e30"/>'+ellipse(2,6,12,c):
  k.type==='Resource'?repeat(8,i=>'<path transform="rotate('+45*i+')" d="M0 0 Q-10 -12 0 -23 Q10 -12 0 0 M0 0V-21" fill="'+c+'" fill-opacity=".09"/>'):ellipse(4,6,18,c)
@@ -92,7 +92,7 @@ const goals=()=>data.changes.filter(r=>r.impact_type==='FEASIBILITY_CHANGE')
 function draw(animate=false){
  let near=new Set([focusId]),paths=focusId?change(focusId)?.path_steps||[]:data.changes.flatMap(r=>r.path_steps)
  $('lines').innerHTML=data.edges.map(e=>{
- let a=e.from_id,b=e.to_id,[u,v]=positions[a],[w,z]=positions[b],hot=paths.some(p=>p.from_id===a&&p.to_id===b),on=hot||[a,b].includes(focusId)
+ let a=e.from_id,b=e.to_id,[u,v]=positions[a],[w,z]=positions[b],hot=paths.some(p=>p.from_id===a&&p.to_id===b&&p.rel===e.rel_type),on=hot||[a,b].includes(focusId)
  if(on){near.add(a);near.add(b)}
  let bend=(a.charCodeAt(3)%2?1:-1)*.19
  let d='M'+u+' '+v+' Q'+((u+w)/2+(z-v)*bend)+' '+((v+z)/2-(w-u)*bend)+' '+w+' '+z
@@ -109,9 +109,9 @@ function draw(animate=false){
  invite.innerHTML='<svg width="29" height="32" viewBox="0 0 30 32" stroke="currentColor" fill="none"><path d="M4 3H25V29H4Z M9 3V29 M13 10H21 M13 15H21"/><circle cx="25" cy="5" r="4" fill="#c56c42" stroke="#efe5cc"/></svg><div><small>'+ (data.changes.length?'Discovery woven · View changes':'New journal entry · 11 Dec 2026')+'</small>'+(data.changes.length?'What became possible?':'Open Nora’s latest note')+'</div> →'
  invite.onclick=()=>data.changes.length?results():note()
 }
-function closePanel(){panel.innerHTML='';focusId=null;trail=[];draw();fit()}
+function closePanel(){delete panel.dataset.preview;panel.innerHTML='';focusId=null;trail=[];draw();fit()}
 function show(title,body,id=null,back=null){
- focusId=id;panel.innerHTML='<div class="row" style="justify-content:space-between">'+(back?'<button id="back">← Back</button>':'<small>LifeWeave / Nora</small>')+'<button aria-label="Close" onclick="closePanel()" style="font-size:26px">×</button></div><h2>'+title+'</h2>'+body
+ delete panel.dataset.preview;focusId=id;panel.innerHTML='<div class="row" style="justify-content:space-between">'+(back?'<button id="back">← Back</button>':'<small>LifeWeave / Nora</small>')+'<button aria-label="Close" onclick="closePanel()" style="font-size:26px">×</button></div><h2>'+title+'</h2>'+body
  if(back)$('back').onclick=back
  panel.scrollTop=0;draw();fit()
 }
@@ -119,30 +119,34 @@ document.onkeydown=e=>{if(e.key==='Escape')closePanel()}
 function tag(t){return '<div class="tag">'+t+'</div>'}
 function link(id,t=''){return '<button class="link" onclick="inspect(\''+id+'\')">'+(t?'<small>'+t+'</small>':'')+data.nodes[id].name+'</button>'}
 function note(){
- show('A journal entry',tag(data.note.date)+'<blockquote>“'+data.note.content+'”</blockquote><button class="cta" onclick="loadGraph(\'weave\',this)">Weave into the atlas →</button><p>This fictional note comes with pre-mapped concepts. Relate traces their impact locally.</p>')
+ show('A journal entry',tag(data.note.date)+'<blockquote>“'+data.note.content+'”</blockquote><button class="cta" onclick="loadGraph(\'weave\',this)">Weave into the atlas →</button><p>This fictional note comes with pre-mapped concepts. Relate traces their impact on Nora’s graph.</p>')
 }
 function results(){
+ trail=[]
  show('What changed?',goals().map(r=>link(r.affected_id,r.after_status==='feasible'?'No recorded blockers remain':'Reopened · still constrained')).join('')+
  tag('Explore a possible future')+shared()+tag('Assumptions to revisit')+data.changes.filter(r=>r.impact_type==='CONTRADICTION').map(r=>link(r.affected_id,'Challenged')).join('')+'<button class="cta" onclick="loadGraph(\'reset\',this)">Replay from before the note</button>')
 }
 function blocked(id){return data.edges.filter(e=>e.rel_type==='BLOCKS'&&e.to_id===id&&data.nodes[e.from_id].status==='active').map(e=>e.from_id)}
 function shared(){
- return Object.values(data.nodes).filter(k=>goals().filter(r=>blocked(r.affected_id).includes(k.id)).length>1).map(k=>'<button class="link" onclick="future(\''+k.id+'\')">What if Nora could lift this limit?<br><i>'+k.name+' →</i></button>').join('')
+ return Object.keys(data.previews).map(id=>data.nodes[id]).map(k=>'<button class="link" onclick="future(\''+k.id+'\')">What if Nora could lift this limit?<br><i>'+k.name+' →</i></button>').join('')
 }
 function future(id){
- show('Beyond the limit', '<p>Suppose “'+data.nodes[id].name+'” no longer applied. Holding everything else fixed, here’s what would remain.</p>'+goals().filter(r=>blocked(r.affected_id).includes(id)).map(r=>{
- let rest=blocked(r.affected_id).filter(a=>a!==id)
+ show('Beyond the limit', '<p>Suppose “'+data.nodes[id].name+'” no longer applied. Holding everything else fixed, here’s what would remain.</p>'+goals().filter(r=>r.affected_id in data.previews[id]).map(r=>{
+ let rest=data.previews[id][r.affected_id]
  return link(r.affected_id)+ '<p>'+(rest.length?'Still blocked by '+rest.map(a=>data.nodes[a].name).join(', '):'No recorded blockers would remain.')+'</p>'
  }).join('')+tag('Preview only · graph unchanged'),id,results)
+ panel.dataset.preview=id
 }
 function inspect(id,returning=false){
- if(!returning)trail.push(focusId)
+ let preview=panel.dataset.preview
+ if(!returning)trail.push(preview?()=>future(preview):focusId)
  let k=data.nodes[id],r=change(id),s=k.source,bs=blocked(id)
- let trace=r?tag(r.before_status+' → '+r.after_status)+link(r.trigger_id,'New evidence')+r.path_steps.map(p=>'<p>'+data.edges.find(e=>e.from_id===p.from_id&&e.to_id===p.to_id).description+'</p>'+(p.to_id!==id?link(p.to_id,'On this path'):'')).join(''):''
- show(k.name,tag(k.type+' · '+k.status)+(trace||'')+(isGoal(k)?tag('Remaining obstacles')+(bs.map(b=>link(b)).join('')||'<p>No blockers remain in the recorded graph. Real-world feasibility still needs testing.</p>'):'')+'<p>'+k.content+'</p><details><summary>Read the source · '+s.date+'</summary>'+tag(s.title)+'<blockquote>“'+s.content+'”</blockquote></details>'+tag('Connected threads')+edges(id).map(e=>link(e.from_id===id?e.to_id:e.from_id,(e.from_id===id?'→ ':'← ')+e.rel_type.replace('_',' ')+(e.rel_type==='BLOCKS'&&data.nodes[e.from_id].status==='resolved'?' · resolved':''))).join('')+(data.changes.length?'<button class="cta" onclick="results()">Explore all changes</button>':''),id,()=>{let prev=trail.pop();prev?inspect(prev,true):data.changes.length?results():closePanel()})
+ let assessment=r?.after_status==='feasible'?'No recorded blockers':r?.after_status==='partially-feasible'?'Partially feasible':r?.after_status==='potentially-obsolete'?'Challenged':k.status
+ let trace=r?tag('Before the note · '+r.before_status)+link(r.trigger_id,'New evidence')+r.path_steps.map(p=>'<p>'+(p.rel==='BLOCKS'&&data.nodes[p.from_id].status==='resolved'?'<i>Previous obstacle</i> · ':'')+data.edges.find(e=>e.from_id===p.from_id&&e.to_id===p.to_id&&e.rel_type===p.rel).description+'</p>'+(p.to_id!==id?link(p.to_id,'On this path'):'')).join(''):''
+ show(k.name,tag(k.type+' · '+assessment)+(trace||'')+(isGoal(k)?tag('Remaining obstacles')+(bs.map(b=>link(b)).join('')||'<p>No blockers remain in the recorded graph. Real-world feasibility still needs testing.</p>'):'')+(bs.some(b=>data.nodes[b].domain==='partnerships')&&edges(id).some(e=>e.rel_type==='ENABLES'&&data.nodes[e.from_id].domain==='network')?'<p>A contact can make an introduction. A formal partnership still needs confirmation.</p>':'')+(r?tag('Original record · '+s.date.slice(0,4)):'')+'<p>'+k.content+'</p><details><summary>Read the source · '+s.date+'</summary>'+tag(s.title)+'<blockquote>“'+s.content+'”</blockquote></details>'+tag('Connected threads')+edges(id).map(e=>link(e.from_id===id?e.to_id:e.from_id,(e.from_id===id?'→ ':'← ')+(e.rel_type==='ENABLES'&&e.to_type==='Constraint'?'addresses':e.rel_type.replace('_',' '))+(e.rel_type==='BLOCKS'&&data.nodes[e.from_id].status==='resolved'?' · historical':''))).join('')+(data.changes.length?'<button class="cta" onclick="results()">Explore all changes</button>':''),id,()=>{let prev=trail.pop();if(typeof prev==='function')prev();else if(prev)inspect(prev,true);else if(data.changes.length)results();else closePanel()})
 }
 function evidence(){
- show('Graph evidence','<p>Relate · atlas.rl · local persistence</p><p>Curated Nora sources connect to knowledge atoms through MENTIONS. impact_engine.py follows typed paths up to three hops. AtlasEvent preserves the original analysis. Future previews exclude one blocker from active BLOCKS edges.</p>'+['changes','edges','nodes'].map(key=>'<details><summary>'+key.toUpperCase()+' · '+Object.keys(data[key]).length+'</summary><pre>'+JSON.stringify(data[key],null,2).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</pre></details>').join(''))
+ show('Graph evidence','<p>Relate · nora-atlas.rl · per-session copies</p><p>Curated Nora sources connect to knowledge atoms through MENTIONS. impact_engine.py follows typed paths up to three hops. AtlasEvent preserves the original analysis. Future previews exclude one blocker from active BLOCKS edges.</p>'+['changes','edges','nodes','previews'].map(key=>'<details><summary>'+key.toUpperCase()+' · '+Object.keys(data[key]).length+'</summary><pre>'+JSON.stringify(data[key],null,2).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</pre></details>').join(''))
 }
 async function loadGraph(action='graph',btn){
  if(btn)btn.disabled=true
@@ -151,7 +155,7 @@ async function loadGraph(action='graph',btn){
  if(!response.ok)throw Error()
  data=await response.json();closePanel()
  if(action==='weave'){draw(true);setTimeout(()=>{if(!panel.innerHTML&&data.changes.length)results()},2900)}
- }catch{if(btn)btn.disabled=false;invite.innerText='Could not load atlas · Retry';invite.onclick=()=>loadGraph()}
+ }catch{if(btn){btn.disabled=false;btn.innerText='Could not save · Retry';return}invite.innerText='Could not load atlas · Retry';invite.onclick=()=>loadGraph()}
 }
 loadGraph()
 </script></html>

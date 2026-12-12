@@ -34,3 +34,7 @@ lifeweave_memory.rl
 # Exception: synthetic hackathon demo stores are committed intentionally
 !lifeweave_research.rl
 !lifeweave_nora.rl
+
+# Atlas runtime stores are private. Only the generated fictional seed ships.
+.atlas-data/
+!fixtures/nora-atlas.rl

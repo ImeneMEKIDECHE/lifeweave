@@ -9,7 +9,22 @@ deterministic multi-hop traversal.
 
 ---
 
-## Hackathon Entry
+## Run the submission atlas
+
+Use CPython 3.14 in the repository root. No API credentials are required.
+
+```sh
+python3.14 -m venv .venv
+.venv/bin/python -m pip install --only-binary=:all: -r requirements-atlas.txt
+.venv/bin/python -m unittest discover
+.venv/bin/python atlas.py
+```
+
+Open [Nora’s atlas](http://127.0.0.1:8504/). Select an ambition, read its source, then weave in the latest journal entry. The entry is pre-mapped. Relate supplies the evidence paths used for discovery and the blocker data used for future previews.
+
+See [the atlas guide](ATLAS.md) for the walkthrough, persistent fixture, architecture, limits, deployment and verification. The remaining sections describe the earlier Streamlit editions. DEMO.md, STATUS.md and DEVPOST.md are historical material for those editions.
+
+## Earlier Streamlit editions
 
 **Submission:** Relate by Neo4j Hackathon, December 2026
 
@@ -19,7 +34,7 @@ LifeWeave connects fragmented personal knowledge — journal notes, emails, conv
 professional logs — and finds what a new discovery changes across all of it.
 
 **The signature demonstration (Nora scenario):** a voice-first idea for isolated elderly
-people, abandoned in 2022 as technically impossible, becomes fully actionable after a
+people, abandoned in 2022 as technically impossible, has no remaining recorded blockers after a
 December 2026 discovery about accessible voice AI — via a 2-hop graph path with full
 evidence provenance. Two larger projects become partially possible. One 2022 assumption is
 contradicted. All connections found by Relate traversal, not LLM inference.
@@ -30,7 +45,7 @@ When a new discovery note is ingested, the engine traverses the knowledge graph 
 which existing projects, constraints and dormant ideas are affected — using bounded
 multi-hop Cypher paths through a Relate embedded graph database.
 
-**Primary entry point:** `app_lifeweave.py` (port 8503) — human scenario, editorial UI.
+**Streamlit entry point:** `app_lifeweave.py` (port 8503) — human scenario, editorial UI.
 **Secondary:** `app_research.py` (port 8502) — scientific quantum imaging scenario,
 technical graph view, same engine.
 
@@ -80,7 +95,7 @@ RETURN nodes(p) AS ns, relationships(p) AS rs,
 
 | File | Contents |
 |------|----------|
-| `lifeweave_nora.rl` | **Primary demo store** — Nora personal scenario, pre-discovery state (13 KAtoms, 5 sources) |
+| `lifeweave_nora.rl` | **Streamlit demo store** — Nora personal scenario, pre-discovery state (13 KAtoms, 5 sources) |
 | `lifeweave_research.rl` | **Secondary demo store** — quantum imaging scenario, pre-discovery state (14 KAtoms, 5 sources) |
 
 Both are committed in pre-discovery state. The apps read from and write to these files at runtime.
@@ -95,7 +110,7 @@ git clone https://github.com/ImeneMEKIDECHE/lifeweave.git
 cd lifeweave
 pip install -r requirements.txt    # includes relate-db==1.6.0
 
-# PRIMARY: Human scenario — Nora (editorial UI, recommended entry point)
+# PRIMARY: Human scenario — Nora (editorial UI)
 streamlit run app_lifeweave.py --server.port 8503
 
 # SECONDARY: Scientific scenario — quantum imaging (technical graph view)

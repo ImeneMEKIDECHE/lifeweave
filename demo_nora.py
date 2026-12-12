@@ -453,18 +453,9 @@ def reset_to_pre_discovery() -> None:
     Remove discovery atoms (T001, T002) and their source (S006).
     Restore pre-discovery statuses for affected atoms.
     """
-    conn = rg.get_conn()
-    if not conn:
-        return
     for kid in ["T001", "T002"]:
-        try:
-            conn.execute("MATCH (k:KAtom {id: $id}) DETACH DELETE k", {"id": kid})
-        except Exception:
-            pass
-    try:
-        conn.execute("MATCH (s:Source {id: $id}) DETACH DELETE s", {"id": "S006"})
-    except Exception:
-        pass
+        rg.delete_katom(kid)
+    rg.delete_source("S006")
     for atom_id, status in [
         ("C001", "active"), ("C004", "active"), ("A001", "active"),
         ("I001", "dormant"), ("P001", "dormant"), ("P002", "dormant"),
