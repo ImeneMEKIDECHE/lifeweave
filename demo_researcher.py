@@ -501,23 +501,10 @@ def reset_to_pre_discovery() -> None:
     Removes new discovery atoms (F005, F006, F007) and their source (S006).
     """
     for kid in ["F005", "F006", "F007"]:
-        try:
-            conn = rg.get_conn()
-            if conn:
-                conn.execute("MATCH (k:KAtom {id: $id}) DETACH DELETE k", {"id": kid})
-        except Exception:
-            pass
-    try:
-        conn = rg.get_conn()
-        if conn:
-            conn.execute("MATCH (s:Source {id: $id}) DETACH DELETE s", {"id": "S006"})
-            # Restore statuses that may have been changed
-            for kid, status in [("C001", "active"), ("C002", "active"),
-                                 ("P001", "infeasible"), ("P002", "dormant"),
-                                 ("F001", "active"), ("I001", "dormant")]:
-                conn.execute(
-                    "MATCH (k:KAtom {id: $id}) SET k.status = $s",
-                    {"id": kid, "s": status}
-                )
-    except Exception:
-        pass
+        rg.delete_katom(kid)
+    rg.delete_source("S006")
+    # Restore statuses that may have been changed
+    for kid, status in [("C001", "active"), ("C002", "active"),
+                         ("P001", "infeasible"), ("P002", "dormant"),
+                         ("F001", "active"), ("I001", "dormant")]:
+        rg.update_katom_status(kid, status)

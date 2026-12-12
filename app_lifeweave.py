@@ -19,20 +19,11 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 # ── Redirect to Nora's DB before any relate_graph operations ─────────────────
-# Each Streamlit session runs in its own thread. relate_graph connections are
-# thread-affine; get_conn() handles reconnection when the thread changes.
 _NORA_DB = str(Path(__file__).parent / "lifeweave_nora.rl")
 
 import relate_graph as rg  # noqa: E402
 
 if rg._DB_FILE != _NORA_DB:
-    if rg._conn is not None:
-        try:
-            rg._conn.close()
-        except Exception:
-            pass
-    rg._conn = None
-    rg._conn_thread_id = None
     rg._DB_FILE = _NORA_DB
 
 import streamlit as st  # noqa: E402
@@ -681,19 +672,7 @@ def tab_context():
 
     snap    = rg.get_graph_snapshot()
     katoms  = snap["atoms"]
-    all_src = []
-
-    conn = rg.get_conn()
-    if conn:
-        try:
-            cur = conn.execute(
-                "MATCH (s:Source) RETURN s.id AS id, s.type AS type, "
-                "s.title AS title, s.date AS date, s.content AS content "
-                "ORDER BY s.date"
-            )
-            all_src = [dict(r) for r in cur]
-        except Exception:
-            pass
+    all_src = rg.get_all_sources()
 
     if all_src:
         for src in all_src:
