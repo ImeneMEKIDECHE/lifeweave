@@ -19,8 +19,12 @@ h1,h2,h3{font:normal 54px/1.06 Georgia;margin:12px 0;letter-spacing:-2px}i{color
 @keyframes grow{from{transform:scale(.05);opacity:0}}
 @keyframes trace{from{stroke-dashoffset:1}}
 @keyframes pulse{50%{opacity:.35}}
-.legend{display:grid;grid-template-columns:auto auto;gap:7px 22px;color:#b4c9c4;font-size:12px}
-.legend span:before{content:'';display:inline-block;width:7px;height:7px;margin-right:9px;border-radius:50%;background:var(--c)}
+.legend,.markers{display:grid;grid-template-columns:repeat(3,auto);gap:5px 15px;color:#b4c9c4;font-size:12px}
+.markers{grid-template-columns:auto}
+.legend span,.markers span{display:flex;align-items:center;gap:6px}
+.markers span:before{content:'';width:12px;height:12px;border:1px solid #efbc92;border-radius:50%}
+.markers span:first-child:before{border:2px dotted #f4eddd;width:10px;height:10px}
+@media(max-width:1050px){.legend{column-gap:6px;font-size:11px}.markers{display:none}}
 #invite{position:absolute;bottom:25px;left:50%;transform:translateX(-50%);background:#efe5cc;color:#1b3434;box-shadow:0 10px 40px #0004;border-radius:6px;padding:13px 20px;gap:16px;text-align:left;white-space:nowrap;font:19px Georgia}
 #invite small{color:#805336;display:block;font-size:9px;margin-bottom:3px}#invite:hover{background:#fff4da}
 .tools{border:1px solid #d5efdc40;border-radius:30px;padding:3px 8px;display:flex;background:#10292b}
@@ -42,16 +46,17 @@ summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size
 </defs><rect width="100%" height="100%" filter="url(#grain)" opacity=".055" pointer-events="none"/>
 <g id="world"><g id="sky"></g><g id="lines"></g><g id="flowers"></g></g></svg>
 <header><div class="brand row"><svg width="35" height="37" id="mark" viewBox="-20 -20 40 40"></svg>LifeWeave</div><div class="row"><span class="tag">Nora · Fictional archive</span><button id="newEntry" hidden onclick="compose()">Weave something new</button><button onclick="evidence()">Graph evidence ↗</button></div></header>
-<div id="intro"><small>Personal atlas &nbsp; / &nbsp; 2022 – 2026</small><h1>Nora’s <i>atlas</i></h1><p>Follow a thread to its origin.<br> Select a bloom to explore an ambition.</p></div>
-<footer><div class="legend"><span style="--c:#f4ae81">Ambition</span><span style="--c:#88c9ac">Resource</span><span style="--c:#d2af66">Obstacle</span><span style="--c:#a6bfe4">Belief or choice</span></div>
-<div class="tools"><button aria-label="Zoom out" onclick="zoom(.82)">−</button><button aria-label="Fit atlas" onclick="fit();if(mobile)zoom(base/scale)">⌖</button><button aria-label="Zoom in" onclick="zoom(1.22)">+</button></div></footer>
+<div id="intro"><small>Personal atlas &nbsp; / &nbsp; 2022 – 2026</small><h1>Nora’s <i>atlas</i></h1><p>Follow a thread to its origin.<br> Select a bloom to explore an idea or project.</p></div>
+<footer><div class="legend" id="legend"></div>
+<div class="row"><div class="markers"><span>New</span><span>Changed</span></div>
+<div class="tools"><button aria-label="Zoom out" onclick="zoom(.82)">−</button><button aria-label="Fit atlas" onclick="fit();if(mobile)zoom(base/scale)">⌖</button><button aria-label="Zoom in" onclick="zoom(1.22)">+</button></div></div></footer>
 <button class="row" id="invite"></button><aside id="panel"></aside>
 <script>
 const $=id=>document.getElementById(id), panel=$('panel'),map=$('map'),invite=$('invite')
 const positions={
 P001:[515,339,'Elderly Services|Navigator'],I001:[820,172,'Multilingual Voice|Navigation'],P002:[930,471,'Volunteer|Coordination Hub'],
 C001:[723,375,'App building skills'],C002:[293,324,'No formal partner'],C003:[685,546,'Four hours a week'],C004:[1035,191,'Voice interface barrier'],
-A001:[1143,330,'Voice needs|expert developers'],R001:[1142,568,'Process optimisation'],R002:[537,124,'Data modelling'],R003:[255,495,'Marie Blanchard|CASAM'],D001:[465,560,'Independent work'],D002:[141,557,'Declining permanent roles'],T001:[1150,144,'Voice AI platforms'],T002:[937,333,'Rapid app tools']}
+A001:[1143,330,'Assumption about|voice expertise'],R001:[1142,568,'Process optimisation'],R002:[537,124,'Data modelling'],R003:[255,495,'Marie Blanchard|CASAM'],D001:[465,560,'Independent work'],D002:[141,557,'Declining permanent roles'],T001:[1150,144,'Voice AI platforms'],T002:[937,333,'Rapid app tools']}
 let data,scale,x,y,base,focusId,drag,trail=[],mobile
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
 const ellipse=(n,rx,ry,c)=>repeat(n,i=>'<ellipse rx="'+rx+'" ry="'+ry+'" transform="rotate('+180*i/n+')" stroke="'+c+'" fill="none"/>')
@@ -78,17 +83,34 @@ window.onpointermove=e=>{if(drag){x=e.clientX-drag[0];y=e.clientY-drag[1];transf
 let moved=false
 window.onpointerup=e=>{if(drag)moved=Math.hypot(e.clientX-drag[2],e.clientY-drag[3])>5;drag=null;map.style.cursor='grab'}
 window.onresize=fit
-function symbol(k,major){
- let live=k.status==='feasible',partial=change(k.id)?.after_status==='partially-feasible',c=major?live?'#ffe9a8':partial?'#ffc18d':'#ffb28b':k.type==='Resource'?'#9bdabc':k.type==='Constraint'?k.status==='resolved'?'#86bda6':'#dfba72':'#aac7ea'
- let r=major?live?72:partial?62:56:24
- let petals=major?repeat(3,j=>'<g transform="rotate('+j*11+') scale('+(1-j*.21)+')">'+repeat(13,i=>'<g transform="rotate('+360*i/13+')">'+repeat(6,t=>'<path d="M0 0 Q-'+(24-t*4)+' -35 0 -'+(r-t*2)+' Q'+(18-t*3)+' -25 0 0" fill="'+c+'" fill-opacity=".034" stroke-width=".66" stroke-opacity="'+(t?.38:.94)+'"/>')+'</g>')+'</g>'):
+const isBloom=k=>['Project','Idea'].includes(k.type)
+const challenged=k=>k.type==='Fact'&&change(k.id)?.impact_type==='CONTRADICTION'
+const isNew=k=>k.source_id===(data.live?.source||data.note.id)
+const isChanged=k=>(data.live?.changes||data.changes).some(r=>r.affected_id===k.id&&r.before_status!==r.after_status)
+function marks(k,r){
+ const ring=(radius,dotted)=>'<circle r="'+radius+'" fill="none" stroke="'+(dotted?'#f4eddd':'#efbc92')+'" stroke-width="'+(dotted?2.7:1.45)+'" '+(dotted?'stroke-dasharray=".1 5" stroke-linecap="round"':'')+'/>'
+ return (isChanged(k)?ring(r+8,false):'')+(isNew(k)?ring(r+12,true):'')
+}
+function symbol(k,major,icon=false){
+ const idea=k.type==='Idea'
+ let live=k.status==='feasible',partial=!icon&&change(k.id)?.after_status==='partially-feasible',c=major?live?'#ffe9a8':partial?'#ffc18d':'#ffb28b':k.type==='Resource'?'#9bdabc':k.type==='Constraint'?k.status==='resolved'?'#86bda6':'#dfba72':'#aac7ea'
+ let r=major?(live?72:partial?62:56)-(idea?7:0):24
+ let petals=major?repeat(idea?1:3,j=>'<g transform="rotate('+j*11+') scale('+(1-j*.21)+')">'+repeat(idea?8:13,i=>'<g transform="rotate('+360*i/(idea?8:13)+')">'+repeat(6,t=>'<path d="M0 0 Q-'+(24-t*4)+' -35 0 -'+(r-t*2)+' Q'+(18-t*3)+' -25 0 0" fill="'+c+'" fill-opacity=".034" stroke-width=".66" stroke-opacity="'+(t?.38:.94)+'"/>')+'</g>')+'</g>'):
  k.type==='Constraint'?'<path d="M0 -15L12 0 0 15 -12 0Z" fill="#162e30"/>'+ellipse(2,6,12,c):
  k.type==='Resource'?repeat(8,i=>'<path transform="rotate('+45*i+')" d="M0 0 Q-10 -12 0 -23 Q10 -12 0 0 M0 0V-21" fill="'+c+'" fill-opacity=".09"/>'):ellipse(4,6,18,c)
- return '<g class="bloom" stroke="'+c+'" fill="none" stroke-width=".85"><circle r="'+r*1.95+'" fill="url(#halo)" stroke="none"/><circle r="'+(r+9)+'" stroke-dasharray="1 5" opacity=".58"/><g class="spin">'+petals+'</g><circle r="'+(major?10:4)+'" fill="#193335"/><circle r="'+(major?6:2)+'" fill="'+c+'"/>'+(major?repeat(22,i=>'<circle transform="rotate('+i*360/22+')" cy="14" r="1" fill="'+c+'"/>'):'')+'</g>'
+ const centre=k.type==='Decision'?'<path d="M0 -7L6 0 0 7 -6 0Z" fill="'+c+'"/>':'<circle r="'+(major?6:k.type==='Fact'?5:2)+'" fill="'+c+'"/>'
+ const outline=icon?'':marks(k,r)
+ return '<g class="bloom" stroke="'+c+'" fill="none" stroke-width=".85"><circle r="'+r*1.95+'" fill="url(#halo)" stroke="none"/>'+outline+'<g class="spin">'+petals+'</g><circle r="'+(major?10:4)+'" fill="#193335"/>' +centre+(major?repeat(22,i=>'<circle transform="rotate('+i*360/22+')" cy="14" r="1" fill="'+c+'"/>'):'')+'</g>'
 }
 const change=id=>data.changes.find(r=>r.affected_id===id)
 const edges=id=>data.edges.filter(e=>[e.from_id,e.to_id].includes(id))
-const isGoal=k=>['Project','Idea'].includes(k.type)
+function hasFeasibilityEvidence(k){
+ return isBloom(k)&&(change(k.id)?.impact_type==='FEASIBILITY_CHANGE'||blocked(k.id).length>0)
+}
+$('legend').innerHTML=['Project','Idea','Resource','Fact','Decision','Constraint'].map(type=>{
+ const k={type}, d=isBloom(k)?62:26
+ return '<span><svg aria-hidden="true" width="18" height="18" viewBox="-'+d+' -'+d+' '+2*d+' '+2*d+'">'+symbol(k,isBloom(k),true)+'</svg>'+type+'</span>'
+}).join('')
 const goals=()=>data.changes.filter(r=>r.impact_type==='FEASIBILITY_CHANGE')
 function draw(animate=false){
  let near=new Set([focusId]),paths=focusId?change(focusId)?.path_steps||[]:data.changes.flatMap(r=>r.path_steps)
@@ -100,8 +122,10 @@ function draw(animate=false){
  return '<g opacity="'+(on?1:focusId?.13:.64)+'"><path d="'+d+'" fill="none" stroke="'+(on?'#ffc18d':e.rel_type==='BLOCKS'?'#d1a96b':'#86bfae')+'" stroke-width="'+(on?1.8:1.1)+'" stroke-dasharray="'+(!on&&e.rel_type==='BLOCKS'?'4 5':'none')+'"/>'+(hot&&animate?'<path d="'+d+'" fill="none" stroke="#fff4c9" stroke-width="3" pathLength="1" stroke-dasharray="1" style="animation:trace 1s '+(e.rel_type==='BLOCKS'?1:0)+'s both"/>':'')+'</g>'
  }).join('')
  $('flowers').innerHTML=Object.values(data.nodes).map(k=>{
- let [u,v,label]=positions[k.id],major=isGoal(k),r=major?k.status==='feasible'?98:82:48
- return '<g class="node '+(major?'major':'')+'" role="button" aria-label="'+k.name+'" tabindex="0" data-id="'+k.id+'" transform="translate('+u+' '+v+')" opacity="'+(!focusId||near.has(k.id)?1:.25)+'"><g style="'+(animate&&(change(k.id)||k.source_id===(data.live?.source||data.note.id))?'animation:grow .85s '+(major?1.45:change(k.id)?.72:0)+'s both':'')+'"><circle r="'+(r-12)+'" fill="transparent"/>'+symbol(k,major)+label.split('|').map((t,i)=>'<text text-anchor="middle" y="'+(r+i*(major?22:17))+'">'+t+'</text>').join('')+'</g></g>'
+ let [u,v,label]=positions[k.id],major=isBloom(k),r=major?k.status==='feasible'?98:82:48
+ if(challenged(k))label='Challenged|'+label
+ const accessible=[k.name,k.type,isNew(k)?'New':'',isChanged(k)?'Changed':'',challenged(k)?'Challenged':''].filter(Boolean).join(', ')
+ return '<g class="node '+(major?'major':'')+'" role="button" aria-label="'+accessible+'" tabindex="0" data-id="'+k.id+'" transform="translate('+u+' '+v+')" opacity="'+(!focusId||near.has(k.id)?1:.25)+'"><g style="'+(animate&&(isChanged(k)||isNew(k))?'animation:grow .85s '+(major?1.45:change(k.id)?.72:0)+'s both':'')+'"><circle r="'+(r-12)+'" fill="transparent"/>'+symbol(k,major)+label.split('|').map((t,i)=>'<text text-anchor="middle" y="'+(r+i*(major?22:17))+'">'+t+'</text>').join('')+'</g></g>'
  }).join('')
  document.querySelectorAll('.node').forEach(g=>{
  g.onclick=e=>{if(!moved)inspect(g.dataset.id)}
@@ -118,7 +142,7 @@ function show(title,body,id=null,back=null){
 }
 document.onkeydown=e=>{if(e.key==='Escape')closePanel()}
 function tag(t){return '<div class="tag">'+t+'</div>'}
-function link(id,t=''){return '<button class="link" onclick="inspect(\''+id+'\')">'+(t?'<small>'+t+'</small>':'')+data.nodes[id].name+'</button>'}
+function link(id,t=''){return '<button class="link" onclick="inspect(\''+id+'\')">'+(t?'<small>'+t+'</small>':'')+(challenged(data.nodes[id])?'“'+data.nodes[id].name+'”':data.nodes[id].name)+'</button>'}
 function note(){
  show('A journal entry',tag(data.note.date)+'<blockquote>“'+data.note.content+'”</blockquote><button class="cta" onclick="loadGraph(\'weave\',this)">Weave into the atlas →</button><p>This fictional note comes with pre-mapped concepts. Relate traces their impact on Nora’s graph.</p>')
 }
@@ -142,9 +166,9 @@ function inspect(id,returning=false){
  let preview=panel.dataset.preview
  if(!returning)trail.push(preview?()=>future(preview):focusId)
  let k=data.nodes[id],r=change(id),s=k.source,bs=blocked(id)
- let assessment=r?.after_status==='feasible'?'No recorded blockers':r?.after_status==='partially-feasible'?'Partially feasible':r?.after_status==='potentially-obsolete'?'Challenged':k.status
+ let assessment=challenged(k)?'Challenged claim':k.type==='Idea'&&!hasFeasibilityEvidence(k)?'Concept':r?.after_status==='feasible'?'No recorded blockers':r?.after_status==='partially-feasible'?'Partially feasible':r?.after_status==='potentially-obsolete'?'Challenged':k.status
  let trace=r?tag('Before the note · '+r.before_status)+link(r.trigger_id,'New evidence')+r.path_steps.map(p=>'<p>'+(p.rel==='BLOCKS'&&data.nodes[p.from_id].status==='resolved'?'<i>Resolved obstacle, as recorded then</i> · ':'')+data.edges.find(e=>e.from_id===p.from_id&&e.to_id===p.to_id&&e.rel_type===p.rel).description+'</p>'+(p.to_id!==id?link(p.to_id,'On this path'):'')).join(''):''
- show(k.name,tag(k.type+' · '+assessment)+(trace||'')+(isGoal(k)?tag('Remaining obstacles')+(bs.map(b=>link(b)).join('')||'<p>No blockers remain in the recorded graph. Real-world feasibility still needs testing.</p>'):'')+(bs.some(b=>data.nodes[b].domain==='partnerships')&&edges(id).some(e=>e.rel_type==='ENABLES'&&data.nodes[e.from_id].domain==='network')?'<p>A contact can make an introduction. A formal partnership still needs confirmation.</p>':'')+(r||k.domain==='partnerships'?tag('Original record · '+s.date.slice(0,4)):'')+'<p>'+k.content+'</p><details><summary>Read the source · '+s.date+'</summary>'+tag(s.title)+'<blockquote>“'+s.content+'”</blockquote></details>'+tag('Connected threads')+edges(id).map(e=>link(e.from_id===id?e.to_id:e.from_id,(e.from_id===id?'→ ':'← ')+(e.rel_type==='ENABLES'&&e.to_type==='Constraint'?'addresses':e.rel_type.replace('_',' '))+(e.rel_type==='BLOCKS'&&data.nodes[e.from_id].status==='resolved'?' · historical':''))).join('')+(data.changes.length?'<button class="cta" onclick="results()">Explore all changes</button>':''),id,()=>{let prev=trail.pop();if(typeof prev==='function')prev();else if(prev)inspect(prev,true);else if(data.changes.length)results();else closePanel()})
+ show(challenged(k)?'“'+k.name+'”':k.name,tag(k.type+' · '+assessment)+(challenged(k)?'<p>New evidence challenges this earlier claim. Review the sources before relying on it.</p>':'')+(trace||'')+(hasFeasibilityEvidence(k)?tag('Remaining obstacles')+(bs.map(b=>link(b)).join('')||'<p>No blockers remain in the recorded graph. Real-world feasibility still needs testing.</p>'):'')+(bs.some(b=>data.nodes[b].domain==='partnerships')&&edges(id).some(e=>e.rel_type==='ENABLES'&&data.nodes[e.from_id].domain==='network')?'<p>A contact can make an introduction. A formal partnership still needs confirmation.</p>':'')+(r||k.domain==='partnerships'?tag('Original record · '+s.date.slice(0,4)):'')+'<p>'+k.content+'</p><details><summary>Read the source · '+s.date+'</summary>'+tag(s.title)+'<blockquote>“'+s.content+'”</blockquote></details>'+tag('Connected threads')+edges(id).map(e=>link(e.from_id===id?e.to_id:e.from_id,(e.from_id===id?'→ ':'← ')+(e.rel_type==='ENABLES'&&e.to_type==='Constraint'?'addresses':e.rel_type.replace('_',' '))+(e.rel_type==='BLOCKS'&&data.nodes[e.from_id].status==='resolved'?' · historical':''))).join('')+(data.changes.length?'<button class="cta" onclick="results()">Explore all changes</button>':''),id,()=>{let prev=trail.pop();if(typeof prev==='function')prev();else if(prev)inspect(prev,true);else if(data.changes.length)results();else closePanel()})
 }
 function evidence(){
  show('Graph evidence','<p>Relate · nora-atlas.rl · per-session copies</p><p>Curated Nora sources connect to knowledge atoms through MENTIONS. impact_engine.py follows typed paths up to three hops. AtlasEvent preserves the original analysis. Future previews exclude one blocker from active BLOCKS edges.</p>'+['changes','edges','nodes','previews','original'].map(key=>'<details><summary>'+key.toUpperCase()+' · '+Object.keys(data[key]).length+'</summary><pre>'+JSON.stringify(data[key],null,2)+'</pre></details>').join(''))
